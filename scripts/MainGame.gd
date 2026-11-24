@@ -84,7 +84,7 @@ var fusion_sort_mode: int = 2
 @onready var lbl_archive_summary: Label = %LblArchiveSummary
 @onready var archive_card_grid: GridContainer = %ArchiveCardGrid
 
-@onready var popup_levelup: AcceptDialog = %PopupLevelUp
+@onready var popup_levelup = %LevelUpPanel
 
 func _ready() -> void:
 	_apply_polished_theme()
@@ -169,7 +169,7 @@ func _ready() -> void:
 	)
 
 	_reset_battle_stage()
-	_append_quest_log("Selamat datang ke Deadly Wars — Classic Relic × Cyberpunk Synth Edition!")
+	_append_quest_log("Selamat datang ke Deadly Wars — Cyber Relics Edition!")
 	_switch_fusion_mode(FusionMode.ENHANCE)
 
 func _on_tab_changed(index: int) -> void:
@@ -309,8 +309,7 @@ func _setup_filter_dropdowns() -> void:
 
 func _on_level_up_triggered(new_level: int, bonus_mp: int) -> void:
 	AudioManager.play_summon()
-	popup_levelup.dialog_text = "TAHNIAH! LEVEL UP ke Lv.%d!\n\n• AP & BP dipulihkan sepenuhnya (+2 Max AP)\n• Mendapat +%d Poin MP bebas\n• +1 Rare Summon Ticket dihantar ke Gift Box!" % [new_level, bonus_mp]
-	popup_levelup.popup_centered()
+	popup_levelup.show_level(new_level, bonus_mp)
 
 func _reset_battle_stage() -> void:
 	lbl_enemy_stage_title.text = "BARISAN KAD MUSUH (ENEMY FORMATION)"
