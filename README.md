@@ -1,4 +1,4 @@
-# Deity Wars — Cyber Relic Edition
+# Deadly Wars — Cyber Relic Edition
 
 **RPG kad fantasi · Cyberpunk + Klasik · Single-player offline**
 

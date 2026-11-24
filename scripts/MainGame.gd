@@ -169,7 +169,7 @@ func _ready() -> void:
 	)
 
 	_reset_battle_stage()
-	_append_quest_log("Selamat datang ke Deity Wars — Classic Relic × Cyberpunk Synth Edition!")
+	_append_quest_log("Selamat datang ke Deadly Wars — Classic Relic × Cyberpunk Synth Edition!")
 	_switch_fusion_mode(FusionMode.ENHANCE)
 
 func _on_tab_changed(index: int) -> void:
@@ -459,6 +459,10 @@ func _refresh_quest_tab() -> void:
 	var cleared_tag := "  [color=lime][STAGE CLEAR][/color]" if GameManager.quest_cleared.get(q_id, false) else ""
 
 	%LblChapter.text = q["chapter"]
+	var art_path: String = q.get("chapter_art", "res://assets/bg/bg_gate.jpg")
+	var art: TextureRect = %QuestArt
+	if art.texture == null or art.texture.resource_path != art_path:
+		art.texture = load(art_path) as Texture2D
 	%LblMission.text = q["title"]
 	lbl_quest_info.text = "Kos Tenaga: [color=cyan]-%d AP[/color]   |   Ganjaran: [color=lime]+%d EXP[/color], [color=gold]%d~%d Gil[/color], +%d FP\nBoss Stage: [b]%s[/b] (%s | DEF %d)   |   Kuasa ATK Deck Anda: [color=lime][b]%d[/b][/color]%s" % [
 		q["ap_cost"], q["exp_gain"], q["gil_min"], q["gil_max"], q.get("friend_pts_gain", 15),

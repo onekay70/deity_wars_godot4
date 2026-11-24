@@ -1,10 +1,10 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene format=3 uid="uid://21bfx82vhd3l"]
 
-[ext_resource type="Script" path="res://scripts/MainGame.gd" id="1_main"]
-[ext_resource type="Texture2D" path="res://assets/bg/bg_arena.jpg" id="2_bg_main"]
-[ext_resource type="Texture2D" path="res://assets/bg/bg_gate.jpg" id="3_quest"]
+[ext_resource type="Script" uid="uid://dtfs58npgr5gk" path="res://scripts/MainGame.gd" id="1_main"]
+[ext_resource type="Texture2D" uid="uid://csmg12k0mxqa8" path="res://assets/bg/bg_arena.jpg" id="2_bg_main"]
+[ext_resource type="Texture2D" uid="uid://d00tcwf544yvt" path="res://assets/bg/bg_gate.jpg" id="3_quest"]
 
-[node name="MainGame" type="Control"]
+[node name="MainGame" type="Control" unique_id=578852179]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -13,7 +13,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_main")
 
-[node name="BgArena" type="TextureRect" parent="."]
+[node name="BgArena" type="TextureRect" parent="." unique_id=1618527305]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -24,7 +24,7 @@ texture = ExtResource("2_bg_main")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="ScreenTint" type="ColorRect" parent="."]
+[node name="ScreenTint" type="ColorRect" parent="." unique_id=1656071478]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -33,7 +33,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.025, 0.032, 0.058, 0.25)
 
-[node name="Margin" type="MarginContainer" parent="."]
+[node name="Margin" type="MarginContainer" parent="." unique_id=37575247]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -45,71 +45,71 @@ theme_override_constants/margin_top = 14
 theme_override_constants/margin_right = 18
 theme_override_constants/margin_bottom = 14
 
-[node name="RootVBox" type="VBoxContainer" parent="Margin"]
+[node name="RootVBox" type="VBoxContainer" parent="Margin" unique_id=1535151065]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="TopStatusPanel" type="PanelContainer" parent="Margin/RootVBox"]
+[node name="TopStatusPanel" type="PanelContainer" parent="Margin/RootVBox" unique_id=958987964]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="StatusVBox" type="VBoxContainer" parent="Margin/RootVBox/TopStatusPanel"]
+[node name="StatusVBox" type="VBoxContainer" parent="Margin/RootVBox/TopStatusPanel" unique_id=77080851]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="BrandRow" type="HBoxContainer" parent="Margin/RootVBox/TopStatusPanel/StatusVBox"]
+[node name="BrandRow" type="HBoxContainer" parent="Margin/RootVBox/TopStatusPanel/StatusVBox" unique_id=694658794]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="GameTitle" type="Label" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/BrandRow"]
+[node name="GameTitle" type="Label" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/BrandRow" unique_id=1685356028]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 32
-text = "Deity Wars"
+text = "Deadly Wars"
 
-[node name="GilPill" type="PanelContainer" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/BrandRow"]
+[node name="GilPill" type="PanelContainer" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/BrandRow" unique_id=180344136]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="LblGilPill" type="Label" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/BrandRow/GilPill"]
+[node name="LblGilPill" type="Label" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/BrandRow/GilPill" unique_id=990157609]
 unique_name_in_owner = true
 layout_mode = 2
 text = "💰 GIL: 15000"
 
-[node name="FpPill" type="PanelContainer" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/BrandRow"]
+[node name="FpPill" type="PanelContainer" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/BrandRow" unique_id=1840227087]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="LblFpPill" type="Label" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/BrandRow/FpPill"]
+[node name="LblFpPill" type="Label" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/BrandRow/FpPill" unique_id=1069181794]
 unique_name_in_owner = true
 layout_mode = 2
 text = "🤝 FP: 1000"
 
-[node name="TicPill" type="PanelContainer" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/BrandRow"]
+[node name="TicPill" type="PanelContainer" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/BrandRow" unique_id=2075579734]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="LblTicPill" type="Label" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/BrandRow/TicPill"]
+[node name="LblTicPill" type="Label" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/BrandRow/TicPill" unique_id=1062340330]
 unique_name_in_owner = true
 layout_mode = 2
 text = "🎟 TIKET: 3"
 
-[node name="Row1" type="HBoxContainer" parent="Margin/RootVBox/TopStatusPanel/StatusVBox"]
+[node name="Row1" type="HBoxContainer" parent="Margin/RootVBox/TopStatusPanel/StatusVBox" unique_id=878716339]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="LblPlayerStat" type="Label" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row1"]
+[node name="LblPlayerStat" type="Label" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row1" unique_id=1256467918]
 unique_name_in_owner = true
 layout_mode = 2
 text = "⚔ KNIGHT Lv.1"
 
-[node name="LblAP" type="Label" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row1"]
+[node name="LblAP" type="Label" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row1" unique_id=1374491589]
 unique_name_in_owner = true
 layout_mode = 2
 text = "AP 20/20"
 
-[node name="BarAP" type="ProgressBar" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row1"]
+[node name="BarAP" type="ProgressBar" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row1" unique_id=170939095]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 8)
 layout_mode = 2
@@ -117,106 +117,107 @@ size_flags_vertical = 4
 value = 100.0
 show_percentage = false
 
-[node name="LblBP" type="Label" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row1"]
+[node name="LblBP" type="Label" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row1" unique_id=341173078]
 unique_name_in_owner = true
 layout_mode = 2
 text = "BP 5/5"
 
-[node name="LblEXP" type="Label" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row1"]
+[node name="LblEXP" type="Label" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row1" unique_id=1305270760]
 unique_name_in_owner = true
 layout_mode = 2
 text = "EXP 0/40"
 
-[node name="BarEXP" type="ProgressBar" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row1"]
+[node name="BarEXP" type="ProgressBar" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row1" unique_id=1058093689]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 8)
 layout_mode = 2
 size_flags_vertical = 4
-value = 0.0
 show_percentage = false
 
-[node name="Row2" type="HBoxContainer" parent="Margin/RootVBox/TopStatusPanel/StatusVBox"]
+[node name="Row2" type="HBoxContainer" parent="Margin/RootVBox/TopStatusPanel/StatusVBox" unique_id=299596080]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="LblMpSummary" type="Label" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row2"]
+[node name="LblMpSummary" type="Label" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row2" unique_id=19735670]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "ATK Deck: 0/20 MP | DEF Deck: 0/20 MP | MP Bebas: 3"
 autowrap_mode = 3
 
-[node name="BtnMuteAudio" type="Button" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row2"]
+[node name="BtnMuteAudio" type="Button" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row2" unique_id=711908196]
 unique_name_in_owner = true
 layout_mode = 2
 text = "🔊 BGM On"
 
-[node name="BtnResetSave" type="Button" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row2"]
+[node name="BtnResetSave" type="Button" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row2" unique_id=1664066820]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Reset Save"
 
-[node name="Tabs" type="TabContainer" parent="Margin/RootVBox"]
+[node name="Tabs" type="TabContainer" parent="Margin/RootVBox" unique_id=1691142148]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
+current_tab = 0
 
-[node name="QUEST" type="VBoxContainer" parent="Margin/RootVBox/Tabs"]
+[node name="QUEST" type="VBoxContainer" parent="Margin/RootVBox/Tabs" unique_id=1132071304]
 layout_mode = 2
 theme_override_constants/separation = 12
+metadata/_tab_index = 0
 
-[node name="QuestSelectRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/QUEST"]
+[node name="QuestSelectRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/QUEST" unique_id=2093040058]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="LblSelect" type="Label" parent="Margin/RootVBox/Tabs/QUEST/QuestSelectRow"]
+[node name="LblSelect" type="Label" parent="Margin/RootVBox/Tabs/QUEST/QuestSelectRow" unique_id=607355686]
 layout_mode = 2
 text = "Stage Quest"
 
-[node name="OptQuest" type="OptionButton" parent="Margin/RootVBox/Tabs/QUEST/QuestSelectRow"]
+[node name="OptQuest" type="OptionButton" parent="Margin/RootVBox/Tabs/QUEST/QuestSelectRow" unique_id=807081419]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="BtnRefillAP" type="Button" parent="Margin/RootVBox/Tabs/QUEST/QuestSelectRow"]
+[node name="BtnRefillAP" type="Button" parent="Margin/RootVBox/Tabs/QUEST/QuestSelectRow" unique_id=98941236]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Refill AP & BP (Ujian)"
 
-[node name="QuestInfoPanel" type="PanelContainer" parent="Margin/RootVBox/Tabs/QUEST"]
+[node name="QuestInfoPanel" type="PanelContainer" parent="Margin/RootVBox/Tabs/QUEST" unique_id=424873641]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="FeatureRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/QUEST/QuestInfoPanel"]
+[node name="FeatureRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/QUEST/QuestInfoPanel" unique_id=369484736]
 layout_mode = 2
 theme_override_constants/separation = 18
 
-[node name="MissionInfo" type="VBoxContainer" parent="Margin/RootVBox/Tabs/QUEST/QuestInfoPanel/FeatureRow"]
+[node name="MissionInfo" type="VBoxContainer" parent="Margin/RootVBox/Tabs/QUEST/QuestInfoPanel/FeatureRow" unique_id=426459787]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
-[node name="LblChapter" type="Label" parent="Margin/RootVBox/Tabs/QUEST/QuestInfoPanel/FeatureRow/MissionInfo"]
+[node name="LblChapter" type="Label" parent="Margin/RootVBox/Tabs/QUEST/QuestInfoPanel/FeatureRow/MissionInfo" unique_id=35021850]
 unique_name_in_owner = true
 layout_mode = 2
-autowrap_mode = 3
 theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
 
-[node name="LblMission" type="Label" parent="Margin/RootVBox/Tabs/QUEST/QuestInfoPanel/FeatureRow/MissionInfo"]
+[node name="LblMission" type="Label" parent="Margin/RootVBox/Tabs/QUEST/QuestInfoPanel/FeatureRow/MissionInfo" unique_id=1877288968]
 unique_name_in_owner = true
 layout_mode = 2
-autowrap_mode = 3
 theme_override_font_sizes/font_size = 29
+autowrap_mode = 3
 
-[node name="LblQuestInfo" type="RichTextLabel" parent="Margin/RootVBox/Tabs/QUEST/QuestInfoPanel/FeatureRow/MissionInfo"]
+[node name="LblQuestInfo" type="RichTextLabel" parent="Margin/RootVBox/Tabs/QUEST/QuestInfoPanel/FeatureRow/MissionInfo" unique_id=1789341373]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 76)
 layout_mode = 2
 bbcode_enabled = true
-fit_content = true
 text = "Quest Info"
+fit_content = true
 
-[node name="QuestArt" type="TextureRect" parent="Margin/RootVBox/Tabs/QUEST/QuestInfoPanel/FeatureRow"]
+[node name="QuestArt" type="TextureRect" parent="Margin/RootVBox/Tabs/QUEST/QuestInfoPanel/FeatureRow" unique_id=57018864]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(364, 186)
 layout_mode = 2
@@ -225,313 +226,315 @@ texture = ExtResource("3_quest")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="PrgsRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/QUEST"]
+[node name="PrgsRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/QUEST" unique_id=1708263264]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="LblQuestPrgs" type="Label" parent="Margin/RootVBox/Tabs/QUEST/PrgsRow"]
+[node name="LblQuestPrgs" type="Label" parent="Margin/RootVBox/Tabs/QUEST/PrgsRow" unique_id=584134673]
 unique_name_in_owner = true
 layout_mode = 2
 text = "PRGS: 0%"
 
-[node name="BarQuestPrgs" type="ProgressBar" parent="Margin/RootVBox/Tabs/QUEST/PrgsRow"]
+[node name="BarQuestPrgs" type="ProgressBar" parent="Margin/RootVBox/Tabs/QUEST/PrgsRow" unique_id=1888033069]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(64, 12)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-value = 0.0
 show_percentage = false
 
-[node name="BtnProceed" type="Button" parent="Margin/RootVBox/Tabs/QUEST/PrgsRow"]
+[node name="BtnProceed" type="Button" parent="Margin/RootVBox/Tabs/QUEST/PrgsRow" unique_id=1098852447]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(225, 44)
 layout_mode = 2
 text = "▶ PROCEED (-1 AP)"
 
-[node name="LblRelics" type="Label" parent="Margin/RootVBox/Tabs/QUEST"]
+[node name="LblRelics" type="Label" parent="Margin/RootVBox/Tabs/QUEST" unique_id=189802804]
 unique_name_in_owner = true
 layout_mode = 2
 text = "🏺 Relik Ditemui: Tiada lagi"
 autowrap_mode = 3
 
-[node name="LogPanel" type="PanelContainer" parent="Margin/RootVBox/Tabs/QUEST"]
+[node name="LogPanel" type="PanelContainer" parent="Margin/RootVBox/Tabs/QUEST" unique_id=892450136]
 custom_minimum_size = Vector2(0, 140)
 layout_mode = 2
 
-[node name="LblQuestLog" type="RichTextLabel" parent="Margin/RootVBox/Tabs/QUEST/LogPanel"]
+[node name="LblQuestLog" type="RichTextLabel" parent="Margin/RootVBox/Tabs/QUEST/LogPanel" unique_id=404546661]
 unique_name_in_owner = true
 layout_mode = 2
 bbcode_enabled = true
 text = "Log pengembaraan..."
 
-[node name="BATTLE ARENA" type="VBoxContainer" parent="Margin/RootVBox/Tabs"]
+[node name="BATTLE ARENA" type="VBoxContainer" parent="Margin/RootVBox/Tabs" unique_id=989219315]
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 10
+metadata/_tab_index = 1
 
-[node name="LblBattleRecord" type="Label" parent="Margin/RootVBox/Tabs/BATTLE ARENA"]
+[node name="LblBattleRecord" type="Label" parent="Margin/RootVBox/Tabs/BATTLE ARENA" unique_id=334691670]
 unique_name_in_owner = true
 layout_mode = 2
 text = "REKOD ARENA: 0 Menang / 0 Kalah"
 autowrap_mode = 3
 
-[node name="ArenaSplitHBox" type="HBoxContainer" parent="Margin/RootVBox/Tabs/BATTLE ARENA"]
+[node name="ArenaSplitHBox" type="HBoxContainer" parent="Margin/RootVBox/Tabs/BATTLE ARENA" unique_id=599589938]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 14
 
-[node name="LeftRivalScroll" type="ScrollContainer" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox"]
+[node name="LeftRivalScroll" type="ScrollContainer" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox" unique_id=1011062099]
 custom_minimum_size = Vector2(330, 0)
 layout_mode = 2
 horizontal_scroll_mode = 0
 
-[node name="RivalListBox" type="VBoxContainer" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox/LeftRivalScroll"]
+[node name="RivalListBox" type="VBoxContainer" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox/LeftRivalScroll" unique_id=1382631970]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 10
 
-[node name="RightStageScroll" type="ScrollContainer" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox"]
+[node name="RightStageScroll" type="ScrollContainer" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox" unique_id=2023413672]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="RightStageVBox" type="VBoxContainer" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox/RightStageScroll"]
+[node name="RightStageVBox" type="VBoxContainer" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox/RightStageScroll" unique_id=199829549]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 10
 
-[node name="ClashStagePanel" type="PanelContainer" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox/RightStageScroll/RightStageVBox"]
+[node name="ClashStagePanel" type="PanelContainer" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox/RightStageScroll/RightStageVBox" unique_id=80521610]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="ClashVBox" type="VBoxContainer" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox/RightStageScroll/RightStageVBox/ClashStagePanel"]
+[node name="ClashVBox" type="VBoxContainer" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox/RightStageScroll/RightStageVBox/ClashStagePanel" unique_id=1128852934]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="LblEnemyStageTitle" type="Label" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox/RightStageScroll/RightStageVBox/ClashStagePanel/ClashVBox"]
+[node name="LblEnemyStageTitle" type="Label" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox/RightStageScroll/RightStageVBox/ClashStagePanel/ClashVBox" unique_id=1964996777]
 unique_name_in_owner = true
 layout_mode = 2
-horizontal_alignment = 1
 text = "BARISAN KAD MUSUH"
-
-[node name="EnemyBattleRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox/RightStageScroll/RightStageVBox/ClashStagePanel/ClashVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-alignment = 1
-theme_override_constants/separation = 10
-
-[node name="VsBadgePanel" type="PanelContainer" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox/RightStageScroll/RightStageVBox/ClashStagePanel/ClashVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="LblVsBanner" type="Label" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox/RightStageScroll/RightStageVBox/ClashStagePanel/ClashVBox/VsBadgePanel"]
-unique_name_in_owner = true
-layout_mode = 2
 horizontal_alignment = 1
+
+[node name="EnemyBattleRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox/RightStageScroll/RightStageVBox/ClashStagePanel/ClashVBox" unique_id=1139777220]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="VsBadgePanel" type="PanelContainer" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox/RightStageScroll/RightStageVBox/ClashStagePanel/ClashVBox" unique_id=1811162848]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="LblVsBanner" type="Label" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox/RightStageScroll/RightStageVBox/ClashStagePanel/ClashVBox/VsBadgePanel" unique_id=228723434]
+unique_name_in_owner = true
+layout_mode = 2
 text = "⚔ VS ⚔"
-
-[node name="PlayerBattleRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox/RightStageScroll/RightStageVBox/ClashStagePanel/ClashVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-alignment = 1
-theme_override_constants/separation = 10
-
-[node name="LblPlayerStageTitle" type="Label" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox/RightStageScroll/RightStageVBox/ClashStagePanel/ClashVBox"]
-unique_name_in_owner = true
-layout_mode = 2
 horizontal_alignment = 1
-text = "BARISAN KAD ANDA"
 
-[node name="ReportPanel" type="PanelContainer" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox/RightStageScroll/RightStageVBox"]
+[node name="PlayerBattleRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox/RightStageScroll/RightStageVBox/ClashStagePanel/ClashVBox" unique_id=753494644]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="LblPlayerStageTitle" type="Label" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox/RightStageScroll/RightStageVBox/ClashStagePanel/ClashVBox" unique_id=1950847893]
+unique_name_in_owner = true
+layout_mode = 2
+text = "BARISAN KAD ANDA"
+horizontal_alignment = 1
+
+[node name="ReportPanel" type="PanelContainer" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox/RightStageScroll/RightStageVBox" unique_id=650061805]
 layout_mode = 2
 
-[node name="LblBattleReport" type="RichTextLabel" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox/RightStageScroll/RightStageVBox/ReportPanel"]
+[node name="LblBattleReport" type="RichTextLabel" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox/RightStageScroll/RightStageVBox/ReportPanel" unique_id=696855798]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 145)
 layout_mode = 2
 bbcode_enabled = true
 text = "Laporan pertarungan..."
 
-[node name="STATUS & DECK" type="ScrollContainer" parent="Margin/RootVBox/Tabs"]
+[node name="STATUS & DECK" type="ScrollContainer" parent="Margin/RootVBox/Tabs" unique_id=841967206]
 visible = false
 layout_mode = 2
+metadata/_tab_index = 2
 
-[node name="DeckVBox" type="VBoxContainer" parent="Margin/RootVBox/Tabs/STATUS & DECK"]
+[node name="DeckVBox" type="VBoxContainer" parent="Margin/RootVBox/Tabs/STATUS & DECK" unique_id=962117116]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 10
 
-[node name="MpAllocPanel" type="PanelContainer" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox"]
+[node name="MpAllocPanel" type="PanelContainer" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox" unique_id=500044692]
 layout_mode = 2
 
-[node name="MpAllocRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox/MpAllocPanel"]
+[node name="MpAllocRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox/MpAllocPanel" unique_id=1739845507]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="LblUnallocMP" type="Label" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox/MpAllocPanel/MpAllocRow"]
+[node name="LblUnallocMP" type="Label" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox/MpAllocPanel/MpAllocRow" unique_id=28896094]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Poin MP Tersedia: 3"
 
-[node name="BtnAddAtkMP" type="Button" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox/MpAllocPanel/MpAllocRow"]
+[node name="BtnAddAtkMP" type="Button" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox/MpAllocPanel/MpAllocRow" unique_id=1647193671]
 unique_name_in_owner = true
 layout_mode = 2
 text = "+1 ATK MP"
 
-[node name="BtnAddDefMP" type="Button" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox/MpAllocPanel/MpAllocRow"]
+[node name="BtnAddDefMP" type="Button" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox/MpAllocPanel/MpAllocRow" unique_id=1386195513]
 unique_name_in_owner = true
 layout_mode = 2
 text = "+1 DEF MP"
 
-[node name="BtnAutoAtk" type="Button" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox/MpAllocPanel/MpAllocRow"]
+[node name="BtnAutoAtk" type="Button" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox/MpAllocPanel/MpAllocRow" unique_id=2114425617]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Auto ATK Deck"
 
-[node name="BtnAutoDef" type="Button" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox/MpAllocPanel/MpAllocRow"]
+[node name="BtnAutoDef" type="Button" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox/MpAllocPanel/MpAllocRow" unique_id=1311167605]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Auto DEF Deck"
 
-[node name="LblAtkMpDetail" type="Label" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox"]
+[node name="LblAtkMpDetail" type="Label" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox" unique_id=2103529063]
 unique_name_in_owner = true
 layout_mode = 2
 text = "ATK FORMATION"
 
-[node name="AtkFormationRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox"]
+[node name="AtkFormationRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox" unique_id=429706880]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="LblDefMpDetail" type="Label" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox"]
+[node name="LblDefMpDetail" type="Label" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox" unique_id=1941926339]
 unique_name_in_owner = true
 layout_mode = 2
 text = "DEF FORMATION"
 
-[node name="DefFormationRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox"]
+[node name="DefFormationRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox" unique_id=928792467]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="DeckFilterRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox"]
+[node name="DeckFilterRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox" unique_id=1464260538]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="LblDeckStatus" type="Label" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox/DeckFilterRow"]
+[node name="LblDeckStatus" type="Label" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox/DeckFilterRow" unique_id=1936770238]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "KOLEKSI KAD BATTLE:"
 
-[node name="OptDeckFaction" type="OptionButton" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox/DeckFilterRow"]
+[node name="OptDeckFaction" type="OptionButton" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox/DeckFilterRow" unique_id=2066792184]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="OptDeckRarity" type="OptionButton" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox/DeckFilterRow"]
+[node name="OptDeckRarity" type="OptionButton" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox/DeckFilterRow" unique_id=1049708075]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="OptDeckSort" type="OptionButton" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox/DeckFilterRow"]
+[node name="OptDeckSort" type="OptionButton" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox/DeckFilterRow" unique_id=401572519]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="DeckCardGrid" type="GridContainer" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox"]
+[node name="DeckCardGrid" type="GridContainer" parent="Margin/RootVBox/Tabs/STATUS & DECK/DeckVBox" unique_id=91777026]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 12
 columns = 5
 
-[node name="ENHANCE & EVOLVE" type="VBoxContainer" parent="Margin/RootVBox/Tabs"]
+[node name="ENHANCE & EVOLVE" type="VBoxContainer" parent="Margin/RootVBox/Tabs" unique_id=27372993]
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 10
+metadata/_tab_index = 3
 
-[node name="ModeRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE"]
+[node name="ModeRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE" unique_id=1198769639]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="BtnModeEnhance" type="Button" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/ModeRow"]
+[node name="BtnModeEnhance" type="Button" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/ModeRow" unique_id=1419441553]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "MODE: ENHANCE (LEVEL UP)"
 
-[node name="BtnModeEvolve" type="Button" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/ModeRow"]
+[node name="BtnModeEvolve" type="Button" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/ModeRow" unique_id=1325933954]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "MODE: EVOLVE (CANTUM)"
 
-[node name="StageAndPreviewRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE"]
+[node name="StageAndPreviewRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE" unique_id=1383584341]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="FusionStageRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/StageAndPreviewRow"]
+[node name="FusionStageRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/StageAndPreviewRow" unique_id=1704537959]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="PreviewBox" type="VBoxContainer" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/StageAndPreviewRow"]
+[node name="PreviewBox" type="VBoxContainer" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/StageAndPreviewRow" unique_id=1606179644]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="PreviewPanel" type="PanelContainer" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/StageAndPreviewRow/PreviewBox"]
+[node name="PreviewPanel" type="PanelContainer" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/StageAndPreviewRow/PreviewBox" unique_id=1055188301]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="LblPreview" type="RichTextLabel" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/StageAndPreviewRow/PreviewBox/PreviewPanel"]
+[node name="LblPreview" type="RichTextLabel" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/StageAndPreviewRow/PreviewBox/PreviewPanel" unique_id=354625700]
 unique_name_in_owner = true
 layout_mode = 2
 bbcode_enabled = true
 text = "Preview"
 
-[node name="ActionRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/StageAndPreviewRow/PreviewBox"]
+[node name="ActionRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/StageAndPreviewRow/PreviewBox" unique_id=155261832]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="BtnExecuteFusion" type="Button" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/StageAndPreviewRow/PreviewBox/ActionRow"]
+[node name="BtnExecuteFusion" type="Button" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/StageAndPreviewRow/PreviewBox/ActionRow" unique_id=1857347315]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "EXECUTE"
 
-[node name="BtnClearFusion" type="Button" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/StageAndPreviewRow/PreviewBox/ActionRow"]
+[node name="BtnClearFusion" type="Button" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/StageAndPreviewRow/PreviewBox/ActionRow" unique_id=1361252558]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Clear"
 
-[node name="FusionFilterRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE"]
+[node name="FusionFilterRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE" unique_id=1410568042]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="LblFusionStatus" type="Label" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/FusionFilterRow"]
+[node name="LblFusionStatus" type="Label" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/FusionFilterRow" unique_id=1184644533]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Sedia untuk Enhance / Evolve."
 
-[node name="OptFusionFaction" type="OptionButton" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/FusionFilterRow"]
+[node name="OptFusionFaction" type="OptionButton" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/FusionFilterRow" unique_id=750563002]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="OptFusionRarity" type="OptionButton" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/FusionFilterRow"]
+[node name="OptFusionRarity" type="OptionButton" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/FusionFilterRow" unique_id=2019457647]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="OptFusionSort" type="OptionButton" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/FusionFilterRow"]
+[node name="OptFusionSort" type="OptionButton" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/FusionFilterRow" unique_id=2050298754]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="FusionScroll" type="ScrollContainer" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE"]
+[node name="FusionScroll" type="ScrollContainer" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE" unique_id=439334087]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="FusionCardGrid" type="GridContainer" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/FusionScroll"]
+[node name="FusionCardGrid" type="GridContainer" parent="Margin/RootVBox/Tabs/ENHANCE & EVOLVE/FusionScroll" unique_id=613174305]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -539,80 +542,83 @@ theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 12
 columns = 5
 
-[node name="GACHA SUMMON" type="VBoxContainer" parent="Margin/RootVBox/Tabs"]
+[node name="GACHA SUMMON" type="VBoxContainer" parent="Margin/RootVBox/Tabs" unique_id=614120688]
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 12
+metadata/_tab_index = 4
 
-[node name="LblSummonCurrency" type="Label" parent="Margin/RootVBox/Tabs/GACHA SUMMON"]
+[node name="LblSummonCurrency" type="Label" parent="Margin/RootVBox/Tabs/GACHA SUMMON" unique_id=1922279033]
 unique_name_in_owner = true
 layout_mode = 2
 text = "BAKI SUMMON"
 
-[node name="NormalBannerPanel" type="PanelContainer" parent="Margin/RootVBox/Tabs/GACHA SUMMON"]
+[node name="NormalBannerPanel" type="PanelContainer" parent="Margin/RootVBox/Tabs/GACHA SUMMON" unique_id=1814119149]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="NormalRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/GACHA SUMMON/NormalBannerPanel"]
+[node name="NormalRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/GACHA SUMMON/NormalBannerPanel" unique_id=484526743]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="LblNormalDesc" type="Label" parent="Margin/RootVBox/Tabs/GACHA SUMMON/NormalBannerPanel/NormalRow"]
+[node name="LblNormalDesc" type="Label" parent="Margin/RootVBox/Tabs/GACHA SUMMON/NormalBannerPanel/NormalRow" unique_id=1629182842]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Friendship Summon\nKad N, R dan material Enhance"
+text = "Friendship Summon
+Kad N, R dan material Enhance"
 autowrap_mode = 3
 
-[node name="BtnNormal1" type="Button" parent="Margin/RootVBox/Tabs/GACHA SUMMON/NormalBannerPanel/NormalRow"]
+[node name="BtnNormal1" type="Button" parent="Margin/RootVBox/Tabs/GACHA SUMMON/NormalBannerPanel/NormalRow" unique_id=799985388]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Summon 1x (200 FP)"
 
-[node name="BtnNormal5" type="Button" parent="Margin/RootVBox/Tabs/GACHA SUMMON/NormalBannerPanel/NormalRow"]
+[node name="BtnNormal5" type="Button" parent="Margin/RootVBox/Tabs/GACHA SUMMON/NormalBannerPanel/NormalRow" unique_id=62662784]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Summon 5x (1000 FP)"
 
-[node name="RareBannerPanel" type="PanelContainer" parent="Margin/RootVBox/Tabs/GACHA SUMMON"]
+[node name="RareBannerPanel" type="PanelContainer" parent="Margin/RootVBox/Tabs/GACHA SUMMON" unique_id=1396123157]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="RareRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/GACHA SUMMON/RareBannerPanel"]
+[node name="RareRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/GACHA SUMMON/RareBannerPanel" unique_id=1005240201]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="LblRareDesc" type="Label" parent="Margin/RootVBox/Tabs/GACHA SUMMON/RareBannerPanel/RareRow"]
+[node name="LblRareDesc" type="Label" parent="Margin/RootVBox/Tabs/GACHA SUMMON/RareBannerPanel/RareRow" unique_id=1877878916]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Rare Summon\nKad R hingga SSR"
+text = "Rare Summon
+Kad R hingga SSR"
 autowrap_mode = 3
 
-[node name="BtnTicket1" type="Button" parent="Margin/RootVBox/Tabs/GACHA SUMMON/RareBannerPanel/RareRow"]
+[node name="BtnTicket1" type="Button" parent="Margin/RootVBox/Tabs/GACHA SUMMON/RareBannerPanel/RareRow" unique_id=1976997738]
 unique_name_in_owner = true
 layout_mode = 2
 text = "1x (1 Tiket)"
 
-[node name="BtnGil1" type="Button" parent="Margin/RootVBox/Tabs/GACHA SUMMON/RareBannerPanel/RareRow"]
+[node name="BtnGil1" type="Button" parent="Margin/RootVBox/Tabs/GACHA SUMMON/RareBannerPanel/RareRow" unique_id=918581539]
 unique_name_in_owner = true
 layout_mode = 2
 text = "1x (2500 Gil)"
 
-[node name="BtnGil5" type="Button" parent="Margin/RootVBox/Tabs/GACHA SUMMON/RareBannerPanel/RareRow"]
+[node name="BtnGil5" type="Button" parent="Margin/RootVBox/Tabs/GACHA SUMMON/RareBannerPanel/RareRow" unique_id=1007351851]
 unique_name_in_owner = true
 layout_mode = 2
 text = "5x (12500 Gil)"
 
-[node name="LblSummonStatus" type="Label" parent="Margin/RootVBox/Tabs/GACHA SUMMON"]
+[node name="LblSummonStatus" type="Label" parent="Margin/RootVBox/Tabs/GACHA SUMMON" unique_id=1029068200]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Hasil kad summon akan dipaparkan secara visual di bawah dan dihantar ke Gift Box."
 autowrap_mode = 3
 
-[node name="SummonScroll" type="ScrollContainer" parent="Margin/RootVBox/Tabs/GACHA SUMMON"]
+[node name="SummonScroll" type="ScrollContainer" parent="Margin/RootVBox/Tabs/GACHA SUMMON" unique_id=194889128]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="SummonPullGrid" type="GridContainer" parent="Margin/RootVBox/Tabs/GACHA SUMMON/SummonScroll"]
+[node name="SummonPullGrid" type="GridContainer" parent="Margin/RootVBox/Tabs/GACHA SUMMON/SummonScroll" unique_id=883396988]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -620,70 +626,71 @@ theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 12
 columns = 5
 
-[node name="GIFT BOX & ARCHIVE" type="VBoxContainer" parent="Margin/RootVBox/Tabs"]
+[node name="GIFT BOX & ARCHIVE" type="VBoxContainer" parent="Margin/RootVBox/Tabs" unique_id=1568884074]
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 10
+metadata/_tab_index = 5
 
-[node name="GiftHeaderRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/GIFT BOX & ARCHIVE"]
+[node name="GiftHeaderRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/GIFT BOX & ARCHIVE" unique_id=211796718]
 layout_mode = 2
 
-[node name="LblGiftHeader" type="Label" parent="Margin/RootVBox/Tabs/GIFT BOX & ARCHIVE/GiftHeaderRow"]
+[node name="LblGiftHeader" type="Label" parent="Margin/RootVBox/Tabs/GIFT BOX & ARCHIVE/GiftHeaderRow" unique_id=1079065827]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "GIFT BOX (0):"
 
-[node name="BtnClaimAll" type="Button" parent="Margin/RootVBox/Tabs/GIFT BOX & ARCHIVE/GiftHeaderRow"]
+[node name="BtnClaimAll" type="Button" parent="Margin/RootVBox/Tabs/GIFT BOX & ARCHIVE/GiftHeaderRow" unique_id=1451097379]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Receive All (Tuntut Semua)"
 
-[node name="GiftScroll" type="ScrollContainer" parent="Margin/RootVBox/Tabs/GIFT BOX & ARCHIVE"]
+[node name="GiftScroll" type="ScrollContainer" parent="Margin/RootVBox/Tabs/GIFT BOX & ARCHIVE" unique_id=83526462]
 custom_minimum_size = Vector2(0, 130)
 layout_mode = 2
 
-[node name="GiftListBox" type="VBoxContainer" parent="Margin/RootVBox/Tabs/GIFT BOX & ARCHIVE/GiftScroll"]
+[node name="GiftListBox" type="VBoxContainer" parent="Margin/RootVBox/Tabs/GIFT BOX & ARCHIVE/GiftScroll" unique_id=1479012062]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 6
 
-[node name="ArchiveHeaderRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/GIFT BOX & ARCHIVE"]
+[node name="ArchiveHeaderRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/GIFT BOX & ARCHIVE" unique_id=1441138444]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="LblArchiveSummary" type="Label" parent="Margin/RootVBox/Tabs/GIFT BOX & ARCHIVE/ArchiveHeaderRow"]
+[node name="LblArchiveSummary" type="Label" parent="Margin/RootVBox/Tabs/GIFT BOX & ARCHIVE/ArchiveHeaderRow" unique_id=441325667]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "CARD ARCHIVE:"
 
-[node name="BtnArchAll" type="Button" parent="Margin/RootVBox/Tabs/GIFT BOX & ARCHIVE/ArchiveHeaderRow"]
+[node name="BtnArchAll" type="Button" parent="Margin/RootVBox/Tabs/GIFT BOX & ARCHIVE/ArchiveHeaderRow" unique_id=1197077940]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Semua"
 
-[node name="BtnArchEarth" type="Button" parent="Margin/RootVBox/Tabs/GIFT BOX & ARCHIVE/ArchiveHeaderRow"]
+[node name="BtnArchEarth" type="Button" parent="Margin/RootVBox/Tabs/GIFT BOX & ARCHIVE/ArchiveHeaderRow" unique_id=1116730479]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Earth"
 
-[node name="BtnArchHeaven" type="Button" parent="Margin/RootVBox/Tabs/GIFT BOX & ARCHIVE/ArchiveHeaderRow"]
+[node name="BtnArchHeaven" type="Button" parent="Margin/RootVBox/Tabs/GIFT BOX & ARCHIVE/ArchiveHeaderRow" unique_id=1131031652]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Heaven"
 
-[node name="BtnArchHell" type="Button" parent="Margin/RootVBox/Tabs/GIFT BOX & ARCHIVE/ArchiveHeaderRow"]
+[node name="BtnArchHell" type="Button" parent="Margin/RootVBox/Tabs/GIFT BOX & ARCHIVE/ArchiveHeaderRow" unique_id=201979007]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Hell"
 
-[node name="ArchiveScroll" type="ScrollContainer" parent="Margin/RootVBox/Tabs/GIFT BOX & ARCHIVE"]
+[node name="ArchiveScroll" type="ScrollContainer" parent="Margin/RootVBox/Tabs/GIFT BOX & ARCHIVE" unique_id=1186787416]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="ArchiveCardGrid" type="GridContainer" parent="Margin/RootVBox/Tabs/GIFT BOX & ARCHIVE/ArchiveScroll"]
+[node name="ArchiveCardGrid" type="GridContainer" parent="Margin/RootVBox/Tabs/GIFT BOX & ARCHIVE/ArchiveScroll" unique_id=363479785]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -691,7 +698,7 @@ theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 12
 columns = 5
 
-[node name="PopupLevelUp" type="AcceptDialog" parent="."]
+[node name="PopupLevelUp" type="AcceptDialog" parent="." unique_id=1041261720]
 unique_name_in_owner = true
 title = "LEVEL UP!"
 initial_position = 1

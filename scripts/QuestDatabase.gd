@@ -1,11 +1,17 @@
 class_name QuestDatabase
 extends RefCounted
 
+const VALDRIS_ART := "res://assets/bg/chapters/neon_ruins_valdris.jpg"
+const AETHER_ART := "res://assets/bg/chapters/sky_citadel_aether.jpg"
+const GEHENNA_ART := "res://assets/bg/chapters/abyssal_core_gehenna.jpg"
+const PANTHEON_ART := "res://assets/bg/chapters/chronicle_pantheon.jpg"
+
 static func get_quests() -> Array[Dictionary]:
 	return [
 		{
 			"id": "q_1_1",
 			"chapter": "Chapter 1: Neon Ruins of Valdris",
+			"chapter_art": VALDRIS_ART,
 			"title": "1-1. Forgotten Courtyard",
 			"ap_cost": 1,
 			"progress_step": 25,
@@ -31,6 +37,7 @@ static func get_quests() -> Array[Dictionary]:
 		{
 			"id": "q_1_2",
 			"chapter": "Chapter 1: Neon Ruins of Valdris",
+			"chapter_art": VALDRIS_ART,
 			"title": "1-2. Mossy Golem Gate",
 			"ap_cost": 2,
 			"progress_step": 20,
@@ -56,6 +63,7 @@ static func get_quests() -> Array[Dictionary]:
 		{
 			"id": "q_1_3",
 			"chapter": "Chapter 1: Neon Ruins of Valdris",
+			"chapter_art": VALDRIS_ART,
 			"title": "1-3. Crimson Altar",
 			"ap_cost": 2,
 			"progress_step": 20,
@@ -81,6 +89,7 @@ static func get_quests() -> Array[Dictionary]:
 		{
 			"id": "q_2_1",
 			"chapter": "Chapter 2: Sky Citadel of Aether",
+			"chapter_art": AETHER_ART,
 			"title": "2-1. Cloud-Bridge Outpost",
 			"ap_cost": 3,
 			"progress_step": 17,
@@ -106,6 +115,7 @@ static func get_quests() -> Array[Dictionary]:
 		{
 			"id": "q_2_2",
 			"chapter": "Chapter 2: Sky Citadel of Aether",
+			"chapter_art": AETHER_ART,
 			"title": "2-2. Sanctum of Dawn",
 			"ap_cost": 3,
 			"progress_step": 15,
@@ -131,6 +141,7 @@ static func get_quests() -> Array[Dictionary]:
 		{
 			"id": "q_2_3",
 			"chapter": "Chapter 2: Sky Citadel of Aether",
+			"chapter_art": AETHER_ART,
 			"title": "2-3. Valkyrie Spire",
 			"ap_cost": 4,
 			"progress_step": 14,
@@ -156,6 +167,7 @@ static func get_quests() -> Array[Dictionary]:
 		{
 			"id": "q_3_1",
 			"chapter": "Chapter 3: Abyssal Core of Gehenna",
+			"chapter_art": GEHENNA_ART,
 			"title": "3-1. Magma Reactor Trench",
 			"ap_cost": 4,
 			"progress_step": 14,
@@ -181,6 +193,7 @@ static func get_quests() -> Array[Dictionary]:
 		{
 			"id": "q_3_2",
 			"chapter": "Chapter 3: Abyssal Core of Gehenna",
+			"chapter_art": GEHENNA_ART,
 			"title": "3-2. Velvet Cyber-Throne",
 			"ap_cost": 5,
 			"progress_step": 13,
@@ -206,6 +219,7 @@ static func get_quests() -> Array[Dictionary]:
 		{
 			"id": "q_3_3",
 			"chapter": "Chapter 3: Abyssal Core of Gehenna",
+			"chapter_art": GEHENNA_ART,
 			"title": "3-3. Cataclysm Nexus",
 			"ap_cost": 5,
 			"progress_step": 12,
@@ -231,6 +245,7 @@ static func get_quests() -> Array[Dictionary]:
 		{
 			"id": "q_4_1",
 			"chapter": "Chapter 4: Chronicle of the Pantheon",
+			"chapter_art": PANTHEON_ART,
 			"title": "4-1. Terra Primeval Sanctum",
 			"ap_cost": 6,
 			"progress_step": 12,
@@ -256,6 +271,7 @@ static func get_quests() -> Array[Dictionary]:
 		{
 			"id": "q_4_2",
 			"chapter": "Chapter 4: Chronicle of the Pantheon",
+			"chapter_art": PANTHEON_ART,
 			"title": "4-2. Throne of All-Father",
 			"ap_cost": 6,
 			"progress_step": 11,
@@ -281,6 +297,7 @@ static func get_quests() -> Array[Dictionary]:
 		{
 			"id": "q_4_3",
 			"chapter": "Chapter 4: Chronicle of the Pantheon",
+			"chapter_art": PANTHEON_ART,
 			"title": "4-3. Omega Deity Convergence",
 			"ap_cost": 7,
 			"progress_step": 10,

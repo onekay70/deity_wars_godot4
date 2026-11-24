@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://bm4q5q8faj68b"]
 
 [ext_resource type="Script" uid="uid://kjtkaygb6xf7" path="res://scripts/SplashScreen.gd" id="1_splash"]
-[ext_resource type="Texture2D" path="res://assets/bg/bg_gate.jpg" id="2_bg"]
+[ext_resource type="Texture2D" uid="uid://d00tcwf544yvt" path="res://assets/bg/bg_gate.jpg" id="2_bg"]
 
 [node name="SplashScreen" type="Control" unique_id=1299580228]
 layout_mode = 3
@@ -37,10 +37,10 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
 offset_left = 52.0
 offset_right = -32.0
+grow_horizontal = 2
+grow_vertical = 2
 
 [node name="TitleBox" type="VBoxContainer" parent="Center" unique_id=907195596]
 unique_name_in_owner = true
@@ -59,10 +59,10 @@ text = "CYBER RELIC EDITION"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.855, 0.34, 1)
-theme_override_font_sizes/font_size = 57
 theme_override_colors/font_shadow_color = Color(0.015, 0.02, 0.04, 1)
 theme_override_constants/shadow_offset_y = 3
-text = "DEITY WARS"
+theme_override_font_sizes/font_size = 57
+text = "DEADLY WARS"
 
 [node name="LblSub" type="Label" parent="Center/TitleBox" unique_id=1789390655]
 layout_mode = 2
