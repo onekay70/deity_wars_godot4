@@ -1,5 +1,12 @@
 extends Node
 
+const MUSIC_TRACKS := {
+	"hall": "res://assets/audio/bgm_relic_hall.ogg",
+	"arena": "res://assets/audio/bgm_neon_arena.ogg",
+	"workshop": "res://assets/audio/bgm_brass_workshop.ogg",
+}
+
+var active_track := ""
 var bgm_player: AudioStreamPlayer
 var sfx_player: AudioStreamPlayer
 
@@ -19,13 +26,7 @@ func _ready() -> void:
 	sfx_player.volume_db = -5.0
 	add_child(sfx_player)
 
-	var bgm_path := "res://assets/audio/bgm_cyber_relic.wav"
-	if ResourceLoader.exists(bgm_path):
-		var stream := load(bgm_path) as AudioStreamWAV
-		if stream:
-			stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-			bgm_player.stream = stream
-			bgm_player.play()
+	play_music("hall")
 
 	if ResourceLoader.exists("res://assets/audio/sfx_click.wav"):
 		sfx_click = load("res://assets/audio/sfx_click.wav")
@@ -33,6 +34,18 @@ func _ready() -> void:
 		sfx_summon = load("res://assets/audio/sfx_summon.wav")
 	if ResourceLoader.exists("res://assets/audio/sfx_clash.wav"):
 		sfx_clash = load("res://assets/audio/sfx_clash.wav")
+
+func play_music(track: String) -> void:
+	if track == active_track or not MUSIC_TRACKS.has(track):
+		return
+	var stream := load(MUSIC_TRACKS[track]) as AudioStreamOggVorbis
+	if stream == null:
+		return
+	stream.loop = true
+	bgm_player.stream = stream
+	bgm_player.play()
+	bgm_player.stream_paused = bgm_muted
+	active_track = track
 
 func play_click() -> void:
 	if bgm_muted or not sfx_click:

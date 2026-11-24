@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/MainGame.gd" id="1_main"]
-[ext_resource type="Texture2D" path="res://assets/bg/bg_arena_cyber_classic.png" id="2_bg_main"]
+[ext_resource type="Texture2D" path="res://assets/bg/bg_arena.jpg" id="2_bg_main"]
+[ext_resource type="Texture2D" path="res://assets/bg/bg_gate.jpg" id="3_quest"]
 
 [node name="MainGame" type="Control"]
 layout_mode = 3
@@ -30,7 +31,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.025, 0.032, 0.058, 0.46)
+color = Color(0.025, 0.032, 0.058, 0.25)
 
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -56,6 +57,44 @@ layout_mode = 2
 layout_mode = 2
 theme_override_constants/separation = 8
 
+[node name="BrandRow" type="HBoxContainer" parent="Margin/RootVBox/TopStatusPanel/StatusVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="GameTitle" type="Label" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/BrandRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 32
+text = "Deity Wars"
+
+[node name="GilPill" type="PanelContainer" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/BrandRow"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="LblGilPill" type="Label" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/BrandRow/GilPill"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "💰 GIL: 15000"
+
+[node name="FpPill" type="PanelContainer" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/BrandRow"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="LblFpPill" type="Label" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/BrandRow/FpPill"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "🤝 FP: 1000"
+
+[node name="TicPill" type="PanelContainer" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/BrandRow"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="LblTicPill" type="Label" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/BrandRow/TicPill"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "🎟 TIKET: 3"
+
 [node name="Row1" type="HBoxContainer" parent="Margin/RootVBox/TopStatusPanel/StatusVBox"]
 layout_mode = 2
 theme_override_constants/separation = 12
@@ -72,7 +111,7 @@ text = "AP 20/20"
 
 [node name="BarAP" type="ProgressBar" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row1"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(130, 18)
+custom_minimum_size = Vector2(120, 8)
 layout_mode = 2
 size_flags_vertical = 4
 value = 100.0
@@ -90,42 +129,11 @@ text = "EXP 0/40"
 
 [node name="BarEXP" type="ProgressBar" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row1"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(130, 18)
+custom_minimum_size = Vector2(120, 8)
 layout_mode = 2
 size_flags_vertical = 4
 value = 0.0
 show_percentage = false
-
-[node name="CurrencySpacer" type="Control" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row1"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="GilPill" type="PanelContainer" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row1"]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="LblGilPill" type="Label" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row1/GilPill"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "💰 GIL: 15000"
-
-[node name="FpPill" type="PanelContainer" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row1"]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="LblFpPill" type="Label" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row1/FpPill"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "🤝 FP: 1000"
-
-[node name="TicPill" type="PanelContainer" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row1"]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="LblTicPill" type="Label" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row1/TicPill"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "🎟 TIKET: 3"
 
 [node name="Row2" type="HBoxContainer" parent="Margin/RootVBox/TopStatusPanel/StatusVBox"]
 layout_mode = 2
@@ -136,6 +144,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "ATK Deck: 0/20 MP | DEF Deck: 0/20 MP | MP Bebas: 3"
+autowrap_mode = 3
 
 [node name="BtnMuteAudio" type="Button" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row2"]
 unique_name_in_owner = true
@@ -162,7 +171,7 @@ theme_override_constants/separation = 10
 
 [node name="LblSelect" type="Label" parent="Margin/RootVBox/Tabs/QUEST/QuestSelectRow"]
 layout_mode = 2
-text = "Pilih Stage Quest:"
+text = "Stage Quest"
 
 [node name="OptQuest" type="OptionButton" parent="Margin/RootVBox/Tabs/QUEST/QuestSelectRow"]
 unique_name_in_owner = true
@@ -175,14 +184,46 @@ layout_mode = 2
 text = "Refill AP & BP (Ujian)"
 
 [node name="QuestInfoPanel" type="PanelContainer" parent="Margin/RootVBox/Tabs/QUEST"]
+unique_name_in_owner = true
 layout_mode = 2
 
-[node name="LblQuestInfo" type="RichTextLabel" parent="Margin/RootVBox/Tabs/QUEST/QuestInfoPanel"]
+[node name="FeatureRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/QUEST/QuestInfoPanel"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="MissionInfo" type="VBoxContainer" parent="Margin/RootVBox/Tabs/QUEST/QuestInfoPanel/FeatureRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="LblChapter" type="Label" parent="Margin/RootVBox/Tabs/QUEST/QuestInfoPanel/FeatureRow/MissionInfo"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 82)
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 14
+
+[node name="LblMission" type="Label" parent="Margin/RootVBox/Tabs/QUEST/QuestInfoPanel/FeatureRow/MissionInfo"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 29
+
+[node name="LblQuestInfo" type="RichTextLabel" parent="Margin/RootVBox/Tabs/QUEST/QuestInfoPanel/FeatureRow/MissionInfo"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 76)
 layout_mode = 2
 bbcode_enabled = true
+fit_content = true
 text = "Quest Info"
+
+[node name="QuestArt" type="TextureRect" parent="Margin/RootVBox/Tabs/QUEST/QuestInfoPanel/FeatureRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(364, 186)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("3_quest")
+expand_mode = 1
+stretch_mode = 6
 
 [node name="PrgsRow" type="HBoxContainer" parent="Margin/RootVBox/Tabs/QUEST"]
 layout_mode = 2
@@ -195,11 +236,12 @@ text = "PRGS: 0%"
 
 [node name="BarQuestPrgs" type="ProgressBar" parent="Margin/RootVBox/Tabs/QUEST/PrgsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 28)
+custom_minimum_size = Vector2(64, 12)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 value = 0.0
+show_percentage = false
 
 [node name="BtnProceed" type="Button" parent="Margin/RootVBox/Tabs/QUEST/PrgsRow"]
 unique_name_in_owner = true
@@ -211,10 +253,11 @@ text = "▶ PROCEED (-1 AP)"
 unique_name_in_owner = true
 layout_mode = 2
 text = "🏺 Relik Ditemui: Tiada lagi"
+autowrap_mode = 3
 
 [node name="LogPanel" type="PanelContainer" parent="Margin/RootVBox/Tabs/QUEST"]
+custom_minimum_size = Vector2(0, 140)
 layout_mode = 2
-size_flags_vertical = 3
 
 [node name="LblQuestLog" type="RichTextLabel" parent="Margin/RootVBox/Tabs/QUEST/LogPanel"]
 unique_name_in_owner = true
@@ -231,6 +274,7 @@ theme_override_constants/separation = 10
 unique_name_in_owner = true
 layout_mode = 2
 text = "REKOD ARENA: 0 Menang / 0 Kalah"
+autowrap_mode = 3
 
 [node name="ArenaSplitHBox" type="HBoxContainer" parent="Margin/RootVBox/Tabs/BATTLE ARENA"]
 layout_mode = 2
@@ -238,8 +282,9 @@ size_flags_vertical = 3
 theme_override_constants/separation = 14
 
 [node name="LeftRivalScroll" type="ScrollContainer" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox"]
-custom_minimum_size = Vector2(360, 0)
+custom_minimum_size = Vector2(330, 0)
 layout_mode = 2
+horizontal_scroll_mode = 0
 
 [node name="RivalListBox" type="VBoxContainer" parent="Margin/RootVBox/Tabs/BATTLE ARENA/ArenaSplitHBox/LeftRivalScroll"]
 unique_name_in_owner = true
@@ -515,7 +560,8 @@ theme_override_constants/separation = 10
 [node name="LblNormalDesc" type="Label" parent="Margin/RootVBox/Tabs/GACHA SUMMON/NormalBannerPanel/NormalRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "🌿 NORMAL / FRIENDSHIP SUMMON (Kad N, R & Material Enhance seperti King Kujata)"
+text = "Friendship Summon\nKad N, R dan material Enhance"
+autowrap_mode = 3
 
 [node name="BtnNormal1" type="Button" parent="Margin/RootVBox/Tabs/GACHA SUMMON/NormalBannerPanel/NormalRow"]
 unique_name_in_owner = true
@@ -538,7 +584,8 @@ theme_override_constants/separation = 10
 [node name="LblRareDesc" type="Label" parent="Margin/RootVBox/Tabs/GACHA SUMMON/RareBannerPanel/RareRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "👑 RARE LEGEND SUMMON (R, R+, RR, SR & SSR seperti Mother Babylon / Gaia / Metatron)"
+text = "Rare Summon\nKad R hingga SSR"
+autowrap_mode = 3
 
 [node name="BtnTicket1" type="Button" parent="Margin/RootVBox/Tabs/GACHA SUMMON/RareBannerPanel/RareRow"]
 unique_name_in_owner = true
@@ -559,6 +606,7 @@ text = "5x (12500 Gil)"
 unique_name_in_owner = true
 layout_mode = 2
 text = "Hasil kad summon akan dipaparkan secara visual di bawah dan dihantar ke Gift Box."
+autowrap_mode = 3
 
 [node name="SummonScroll" type="ScrollContainer" parent="Margin/RootVBox/Tabs/GACHA SUMMON"]
 layout_mode = 2

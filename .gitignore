@@ -1,0 +1,25 @@
+# Godot 4.x editor cache and local export credentials
+/.godot/
+/export_credentials.cfg
+
+# Local save data
+/save/
+
+# Generated builds
+/build/
+/builds/
+/exports/
+/TAW.exe
+/TAW.console.exe
+/TAW.pck
+/TAW.html
+/TAW.js
+/TAW.wasm
+/TAW.*.js
+/TAW.icon.png
+/TAW.apple-touch-icon.png
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -11,6 +11,8 @@ var _transitioning: bool = false
 
 func _ready() -> void:
 	theme = UIThemeHelper.build_game_theme()
+	UIThemeHelper.style_heading(%LblGameTitle, UIThemeHelper.GOLD_RELIC)
+	AudioManager.play_music("hall")
 	UIThemeHelper.style_progress_fill(bar_boot, UIThemeHelper.CYAN_NEON)
 	UIThemeHelper.style_primary_cta(btn_enter, Color(0.10, 0.24, 0.38), UIThemeHelper.GOLD_RELIC)
 
@@ -31,11 +33,11 @@ func _process(delta: float) -> void:
 	bar_boot.value = pct
 
 	if pct < 35.0:
-		lbl_status.text = "INITIALIZING RELIC ARCHIVE & CYBER MATRIX..."
+		lbl_status.text = "Loading relic archive…"
 	elif pct < 75.0:
-		lbl_status.text = "SYNCHRONIZING FACTION DECKS & AUDIO SYNTH..."
+		lbl_status.text = "Preparing faction decks…"
 	else:
-		lbl_status.text = "READY — ENTERING ARENA..."
+		lbl_status.text = "Ready"
 
 	if _elapsed >= _duration:
 		_go_to_main_game()

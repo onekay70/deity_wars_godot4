@@ -18,6 +18,9 @@ var selected_material_uids: Array[String] = []
 @onready var card_list_box: VBoxContainer = %CardListBox
 
 func _ready() -> void:
+	theme = UIThemeHelper.build_game_theme()
+	UIThemeHelper.style_heading($Margin/VBox/HeaderRow/Title, UIThemeHelper.GOLD_RELIC)
+	AudioManager.play_music("workshop")
 	GameManager.state_changed.connect(_refresh_all)
 	btn_mode_enhance.pressed.connect(func(): _switch_mode(Mode.ENHANCE))
 	btn_mode_evolve.pressed.connect(func(): _switch_mode(Mode.EVOLVE))

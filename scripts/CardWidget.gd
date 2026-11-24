@@ -47,7 +47,7 @@ static func create_card_view(
 	var rar_color := _get_rarity_color(tpl.rarity)
 
 	var frame_style := StyleBoxFlat.new()
-	frame_style.bg_color = Color(0.06, 0.08, 0.13, 0.96)
+	frame_style.bg_color = Color("#131b2b")
 	frame_style.border_width_left = 3
 	frame_style.border_width_top = 2
 	frame_style.border_width_right = 2
@@ -71,7 +71,7 @@ static func create_card_view(
 	var hdr_style := StyleBoxFlat.new()
 	hdr_style.bg_color = fac_color.darkened(0.50)
 	hdr_style.border_width_bottom = 2
-	hdr_style.border_color = rar_color
+	hdr_style.border_color = rar_color.lerp(UIThemeHelper.GOLD_RELIC, 0.18)
 	hdr_style.corner_radius_top_left = 5
 	hdr_style.corner_radius_top_right = 2
 	hdr_style.content_margin_left = 6
@@ -93,6 +93,7 @@ static func create_card_view(
 
 	var lbl_name := Label.new()
 	lbl_name.text = tpl.card_name
+	lbl_name.tooltip_text = tpl.card_name
 	lbl_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	lbl_name.add_theme_font_size_override("font_size", 11 if arena_mode else 12)

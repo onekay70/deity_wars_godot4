@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://bm4q5q8faj68b"]
 
 [ext_resource type="Script" uid="uid://kjtkaygb6xf7" path="res://scripts/SplashScreen.gd" id="1_splash"]
-[ext_resource type="Texture2D" uid="uid://dav4rmcfwg7yq" path="res://assets/bg/bg_splash_cyber_relic.png" id="2_bg"]
+[ext_resource type="Texture2D" path="res://assets/bg/bg_gate.jpg" id="2_bg"]
 
 [node name="SplashScreen" type="Control" unique_id=1299580228]
 layout_mode = 3
@@ -30,43 +30,48 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.02, 0.03, 0.06, 0.42)
+color = Color(0.025, 0.035, 0.065, 0.25)
 
-[node name="Center" type="CenterContainer" parent="." unique_id=101427875]
+[node name="Center" type="MarginContainer" parent="." unique_id=101427875]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+offset_left = 52.0
+offset_right = -32.0
 
 [node name="TitleBox" type="VBoxContainer" parent="Center" unique_id=907195596]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(640, 0)
+custom_minimum_size = Vector2(392, 0)
 layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
 theme_override_constants/separation = 14
 
 [node name="LblKicker" type="Label" parent="Center/TitleBox" unique_id=578159952]
 layout_mode = 2
 theme_override_colors/font_color = Color(0, 0.902, 1, 1)
-text = "◆ CHRONICLE OF ANCIENT DEITIES & NEON RELAYS ◆"
-horizontal_alignment = 1
+text = "CYBER RELIC EDITION"
 
 [node name="LblGameTitle" type="Label" parent="Center/TitleBox" unique_id=1251660459]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.855, 0.34, 1)
-text = "DEADLY WARS"
-horizontal_alignment = 1
+theme_override_font_sizes/font_size = 57
+theme_override_colors/font_shadow_color = Color(0.015, 0.02, 0.04, 1)
+theme_override_constants/shadow_offset_y = 3
+text = "DEITY WARS"
 
 [node name="LblSub" type="Label" parent="Center/TitleBox" unique_id=1789390655]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.86, 0.92, 0.98, 1)
-text = "CLASSIC RELIC CARD RPG  ×  CYBERPUNK SYNTH EDITION"
-horizontal_alignment = 1
+text = "Collectible card RPG"
 
 [node name="BarBoot" type="ProgressBar" parent="Center/TitleBox" unique_id=362551446]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 14)
+custom_minimum_size = Vector2(0, 5)
 layout_mode = 2
 show_percentage = false
 
@@ -75,14 +80,12 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.84, 0.95, 1)
 text = "INITIALIZING..."
-horizontal_alignment = 1
 
 [node name="BtnRow" type="HBoxContainer" parent="Center/TitleBox" unique_id=892235832]
 layout_mode = 2
-alignment = 1
 
 [node name="BtnEnter" type="Button" parent="Center/TitleBox/BtnRow" unique_id=174722879]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(230, 42)
+custom_minimum_size = Vector2(194, 48)
 layout_mode = 2
-text = "▶ ENTER GAME NOW"
+text = "Enter Game   ›"

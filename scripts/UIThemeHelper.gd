@@ -1,10 +1,15 @@
 class_name UIThemeHelper
 extends RefCounted
 
-const CYAN_NEON := Color(0.0, 0.90, 1.0, 1.0)
-const GOLD_RELIC := Color(0.96, 0.76, 0.28, 1.0)
-const MAGENTA_CYBER := Color(1.0, 0.24, 0.56, 1.0)
-const OBSIDIAN_PANEL := Color(0.055, 0.068, 0.115, 0.92)
+const CYAN_NEON := Color("#6bdfeb")
+const GOLD_RELIC := Color("#edc785")
+const MAGENTA_CYBER := Color("#ed7bb2")
+const OBSIDIAN_PANEL := Color("#131b2b")
+const HEADING_FONT := preload("res://assets/fonts/DejaVuSerif-Bold.ttf")
+
+static func style_heading(label: Label, color: Color) -> void:
+	label.add_theme_font_override("font", HEADING_FONT)
+	label.add_theme_color_override("font_color", color)
 
 static func build_game_theme() -> Theme:
 	var t := Theme.new()
@@ -15,7 +20,7 @@ static func build_game_theme() -> Theme:
 	panel_st.border_width_top = 1
 	panel_st.border_width_right = 1
 	panel_st.border_width_bottom = 2
-	panel_st.border_color = Color(0.85, 0.66, 0.24, 0.78)
+	panel_st.border_color = Color("#645741")
 	panel_st.corner_radius_top_left = 10
 	panel_st.corner_radius_top_right = 2
 	panel_st.corner_radius_bottom_left = 2
@@ -32,7 +37,7 @@ static func build_game_theme() -> Theme:
 	btn_norm.border_width_top = 1
 	btn_norm.border_width_right = 1
 	btn_norm.border_width_bottom = 2
-	btn_norm.border_color = Color(0.0, 0.82, 0.96, 0.75)
+	btn_norm.border_color = Color("#4a7182")
 	btn_norm.corner_radius_top_left = 7
 	btn_norm.corner_radius_top_right = 2
 	btn_norm.corner_radius_bottom_left = 2
@@ -50,6 +55,11 @@ static func build_game_theme() -> Theme:
 	btn_press.bg_color = Color(0.06, 0.09, 0.16, 1.0)
 	btn_press.border_color = MAGENTA_CYBER
 
+	var focus := btn_norm.duplicate() as StyleBoxFlat
+	focus.draw_center = false
+	focus.border_color = CYAN_NEON
+	focus.set_border_width_all(2)
+
 	var btn_dis := btn_norm.duplicate()
 	btn_dis.bg_color = Color(0.07, 0.08, 0.12, 0.60)
 	btn_dis.border_color = Color(0.24, 0.28, 0.36, 0.50)
@@ -59,9 +69,15 @@ static func build_game_theme() -> Theme:
 		t.set_stylebox("hover", ctrl_type, btn_hover)
 		t.set_stylebox("pressed", ctrl_type, btn_press)
 		t.set_stylebox("disabled", ctrl_type, btn_dis)
+		t.set_stylebox("focus", ctrl_type, focus)
 		t.set_color("font_color", ctrl_type, Color(0.92, 0.97, 1.0))
 		t.set_color("font_hover_color", ctrl_type, Color(1.0, 0.90, 0.55))
 		t.set_color("font_disabled_color", ctrl_type, Color(0.45, 0.50, 0.58))
+
+	t.set_stylebox("panel", "PopupMenu", panel_st)
+	t.set_stylebox("hover", "PopupMenu", btn_hover)
+	t.set_color("font_color", "Label", Color("#e2ded4"))
+	t.set_color("default_color", "RichTextLabel", Color("#e2ded4"))
 
 	var pb_bg := StyleBoxFlat.new()
 	pb_bg.bg_color = Color(0.03, 0.04, 0.07, 0.95)
@@ -86,12 +102,12 @@ static func build_game_theme() -> Theme:
 	t.set_stylebox("fill", "ProgressBar", pb_fill)
 
 	var tab_panel := StyleBoxFlat.new()
-	tab_panel.bg_color = Color(0.045, 0.056, 0.098, 0.92)
+	tab_panel.bg_color = Color(0.045, 0.056, 0.098, 0.76)
 	tab_panel.border_width_left = 2
 	tab_panel.border_width_top = 2
 	tab_panel.border_width_right = 2
 	tab_panel.border_width_bottom = 2
-	tab_panel.border_color = Color(0.0, 0.85, 1.0, 0.65)
+	tab_panel.border_color = Color("#465e70")
 	tab_panel.corner_radius_top_right = 10
 	tab_panel.corner_radius_bottom_left = 4
 	tab_panel.corner_radius_bottom_right = 10

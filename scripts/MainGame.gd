@@ -95,8 +95,11 @@ func _ready() -> void:
 	GameManager.level_up_triggered.connect(_on_level_up_triggered)
 	GameManager.battle_finished.connect(_on_battle_finished)
 
-	tabs.tab_changed.connect(func(_idx: int): AudioManager.play_click())
+	tabs.tab_changed.connect(_on_tab_changed)
+	_apply_tab_atmosphere(tabs.current_tab)
 
+	if AudioManager.bgm_muted:
+		btn_mute_audio.text = "🔇 BGM Off"
 	btn_mute_audio.pressed.connect(func():
 		var muted := AudioManager.toggle_mute()
 		btn_mute_audio.text = "🔇 BGM Off" if muted else "🔊 BGM On"
@@ -169,10 +172,31 @@ func _ready() -> void:
 	_append_quest_log("Selamat datang ke Deity Wars — Classic Relic × Cyberpunk Synth Edition!")
 	_switch_fusion_mode(FusionMode.ENHANCE)
 
+func _on_tab_changed(index: int) -> void:
+	AudioManager.play_click()
+	_apply_tab_atmosphere(index)
+
+func _apply_tab_atmosphere(index: int) -> void:
+	match index:
+		1:
+			$BgArena.texture = preload("res://assets/bg/bg_arena.jpg")
+			AudioManager.play_music("arena")
+		3, 4:
+			$BgArena.texture = preload("res://assets/bg/bg_workshop.jpg")
+			AudioManager.play_music("workshop")
+		_:
+			$BgArena.texture = preload("res://assets/bg/bg_gate.jpg")
+			AudioManager.play_music("hall")
+
 func _apply_polished_theme() -> void:
 	theme = UIThemeHelper.build_game_theme()
 
-	UIThemeHelper.style_accent_panel(top_status_panel, UIThemeHelper.CYAN_NEON, Color(0.05, 0.065, 0.115, 0.94))
+	UIThemeHelper.style_accent_panel(top_status_panel, Color("#94724b"), Color("#101727"))
+	UIThemeHelper.style_heading(%GameTitle, UIThemeHelper.GOLD_RELIC)
+	UIThemeHelper.style_heading(%LblMission, Color("#f2d5a0"))
+	%LblChapter.add_theme_color_override("font_color", UIThemeHelper.CYAN_NEON)
+	UIThemeHelper.style_accent_panel(%QuestInfoPanel, Color("#9b7954"), Color("#192232"))
+	UIThemeHelper.style_accent_panel(%LblQuestLog.get_parent(), Color("#554734"), Color(0.07, 0.095, 0.15, 0.86))
 	lbl_player_stat.add_theme_color_override("font_color", UIThemeHelper.GOLD_RELIC)
 	lbl_player_stat.add_theme_font_size_override("font_size", 17)
 
@@ -200,7 +224,11 @@ func _apply_polished_theme() -> void:
 
 func _on_viewport_resized() -> void:
 	var w := size.x
-	var cols := clampi(int((w - 80.0) / 215.0), 3, 7)
+	var cols := clampi(int((w - 90.0) / 226.0), 1, 7)
+	%QuestArt.visible = w >= 890.0
+	bar_ap.custom_minimum_size.x = clampf(w * 0.10, 44.0, 120.0)
+	bar_exp.custom_minimum_size.x = bar_ap.custom_minimum_size.x
+	%OptQuest.clip_text = true
 	if deck_card_grid:
 		deck_card_grid.columns = cols
 	if fusion_card_grid:
@@ -407,12 +435,12 @@ func _refresh_all() -> void:
 		GameManager.unallocated_mp, GameManager.gift_box.size()
 	]
 
-	tabs.set_tab_title(0, "⚔ QUEST")
-	tabs.set_tab_title(1, "🏟 BATTLE ARENA")
-	tabs.set_tab_title(2, "🛡 DECK & STATUS")
-	tabs.set_tab_title(3, "✨ ENHANCE & EVOLVE")
-	tabs.set_tab_title(4, "🔮 GACHA SUMMON")
-	tabs.set_tab_title(5, "🎁 GIFT (%d) & ARCHIVE" % GameManager.gift_box.size())
+	tabs.set_tab_title(0, "Quest")
+	tabs.set_tab_title(1, "Arena")
+	tabs.set_tab_title(2, "Deck")
+	tabs.set_tab_title(3, "Card Lab")
+	tabs.set_tab_title(4, "Summon")
+	tabs.set_tab_title(5, "Hadiah (%d) & Arkib" % GameManager.gift_box.size())
 
 	_refresh_quest_tab()
 	_refresh_battle_tab()
@@ -430,15 +458,16 @@ func _refresh_quest_tab() -> void:
 	var prgs: int = int(GameManager.quest_progress.get(q_id, 0))
 	var cleared_tag := "  [color=lime][STAGE CLEAR][/color]" if GameManager.quest_cleared.get(q_id, false) else ""
 
-	lbl_quest_info.text = "[font_size=15][b]%s[/b][/font_size]\n[color=gold][b]%s[/b][/color]%s\nKos Tenaga: [color=cyan]-%d AP[/color]   |   Ganjaran: [color=lime]+%d EXP[/color], [color=gold]%d~%d Gil[/color], +%d FP\nBoss Stage: [b]%s[/b] (%s | DEF %d)   |   Kuasa ATK Deck Anda: [color=lime][b]%d[/b][/color]" % [
-		q["chapter"], q["title"], cleared_tag,
+	%LblChapter.text = q["chapter"]
+	%LblMission.text = q["title"]
+	lbl_quest_info.text = "Kos Tenaga: [color=cyan]-%d AP[/color]   |   Ganjaran: [color=lime]+%d EXP[/color], [color=gold]%d~%d Gil[/color], +%d FP\nBoss Stage: [b]%s[/b] (%s | DEF %d)   |   Kuasa ATK Deck Anda: [color=lime][b]%d[/b][/color]%s" % [
 		q["ap_cost"], q["exp_gain"], q["gil_min"], q["gil_max"], q.get("friend_pts_gain", 15),
-		q["boss_name"], _faction_name(q["boss_faction"]), q["boss_def"], GameManager.get_deck_total_power(true)
+		q["boss_name"], _faction_name(q["boss_faction"]), q["boss_def"], GameManager.get_deck_total_power(true), cleared_tag
 	]
 
 	bar_quest_prgs.value = prgs
-	lbl_quest_prgs.text = "PRGS: %d%%" % prgs
-	btn_proceed.text = "▶ PROCEED (-%d AP)" % q["ap_cost"]
+	lbl_quest_prgs.text = "Progres %d%%" % prgs
+	btn_proceed.text = "Teruskan   ›   %d AP" % q["ap_cost"]
 	btn_proceed.disabled = GameManager.ap < int(q["ap_cost"])
 
 	var relic_parts: Array[String] = []
@@ -494,6 +523,7 @@ func _refresh_battle_tab() -> void:
 		var lbl_title := Label.new()
 		lbl_title.text = "[%s] %s" % [r["rank"], r["name"]]
 		lbl_title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.42))
+		lbl_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lbl_title.add_theme_font_size_override("font_size", 13)
 		v.add_child(lbl_title)
 
@@ -502,6 +532,7 @@ func _refresh_battle_tab() -> void:
 			_faction_name(r["faction"]), r["card_ids"].size(),
 			r["bp_cost"], r["reward_gil"], r["reward_exp"], tic_str
 		]
+		lbl_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lbl_sub.add_theme_font_size_override("font_size", 11)
 		lbl_sub.modulate = Color(0.82, 0.88, 0.96)
 		v.add_child(lbl_sub)
