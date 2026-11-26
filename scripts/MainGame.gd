@@ -6,6 +6,9 @@ var fusion_mode: FusionMode = FusionMode.ENHANCE
 var selected_base_uid: String = ""
 var selected_material_uids: Array[String] = []
 var quest_log_lines: Array[String] = []
+var pending_quest_index: int = -1
+var pending_abandon_only: bool = false
+var close_quest_dialog: ConfirmationDialog
 var archive_filter_faction: int = -1
 
 var deck_filter_faction: int = -1
@@ -35,6 +38,7 @@ var fusion_sort_mode: int = 2
 @onready var bar_quest_prgs: ProgressBar = %BarQuestPrgs
 @onready var lbl_quest_prgs: Label = %LblQuestPrgs
 @onready var btn_proceed: Button = %BtnProceed
+@onready var btn_abandon_quest: Button = %BtnAbandonQuest
 @onready var btn_refill_ap: Button = %BtnRefillAP
 @onready var lbl_quest_log: RichTextLabel = %LblQuestLog
 @onready var lbl_relics: Label = %LblRelics
@@ -90,10 +94,21 @@ func _ready() -> void:
 	_apply_polished_theme()
 	resized.connect(_on_viewport_resized)
 	_on_viewport_resized()
+	var show_test_controls := OS.is_debug_build()
+	btn_refill_ap.visible = show_test_controls
+	%BtnResetSave.visible = show_test_controls
 
 	GameManager.state_changed.connect(_refresh_all)
 	GameManager.level_up_triggered.connect(_on_level_up_triggered)
 	GameManager.battle_finished.connect(_on_battle_finished)
+
+	close_quest_dialog = ConfirmationDialog.new()
+	close_quest_dialog.title = "Tutup Adventure?"
+	close_quest_dialog.ok_button_text = "Tutup & Reset"
+	close_quest_dialog.cancel_button_text = "Teruskan"
+	close_quest_dialog.confirmed.connect(_on_close_quest_confirmed)
+	close_quest_dialog.canceled.connect(_on_close_quest_canceled)
+	add_child(close_quest_dialog)
 
 	tabs.tab_changed.connect(_on_tab_changed)
 	_apply_tab_atmosphere(tabs.current_tab)
@@ -111,13 +126,11 @@ func _ready() -> void:
 	for q in GameManager.quests:
 		opt_quest.add_item("%s (AP -%d)" % [q["title"], q["ap_cost"]])
 	opt_quest.selected = GameManager.current_quest_index
-	opt_quest.item_selected.connect(func(idx: int):
-		AudioManager.play_click()
-		GameManager.current_quest_index = idx
-		_refresh_all()
-	)
+	opt_quest.item_selected.connect(_on_quest_selected)
+	_refresh_quest_options()
 
 	btn_proceed.pressed.connect(_on_proceed_pressed)
+	btn_abandon_quest.pressed.connect(_on_abandon_quest_pressed)
 	btn_refill_ap.pressed.connect(func():
 		AudioManager.play_click()
 		GameManager.refill_ap_bp()
@@ -143,6 +156,7 @@ func _ready() -> void:
 	%BtnNormal1.pressed.connect(func(): _do_gacha("NORMAL", 1))
 	%BtnNormal5.pressed.connect(func(): _do_gacha("NORMAL", 5))
 	%BtnTicket1.pressed.connect(func(): _do_gacha("RARE_TICKET", 1))
+	%BtnTicket5.pressed.connect(func(): _do_gacha("RARE_TICKET", 5))
 	%BtnGil1.pressed.connect(func(): _do_gacha("RARE_GIL", 1))
 	%BtnGil5.pressed.connect(func(): _do_gacha("RARE_GIL", 5))
 
@@ -449,6 +463,7 @@ func _refresh_all() -> void:
 	_refresh_gift_and_archive_tab()
 
 func _refresh_quest_tab() -> void:
+	_refresh_quest_options()
 	var idx := GameManager.current_quest_index
 	if idx < 0 or idx >= GameManager.quests.size():
 		return
@@ -456,6 +471,7 @@ func _refresh_quest_tab() -> void:
 	var q_id: String = q["id"]
 	var prgs: int = int(GameManager.quest_progress.get(q_id, 0))
 	var cleared_tag := "  [color=lime][STAGE CLEAR][/color]" if GameManager.quest_cleared.get(q_id, false) else ""
+	var reward_status := "50% (ulangan; peluang drop juga 50%)" if int(GameManager.quest_replay_counts.get(q_id, 0)) > 0 else "100% (cubaan pertama)"
 
 	%LblChapter.text = q["chapter"]
 	var art_path: String = q.get("chapter_art", "res://assets/bg/bg_gate.jpg")
@@ -463,20 +479,97 @@ func _refresh_quest_tab() -> void:
 	if art.texture == null or art.texture.resource_path != art_path:
 		art.texture = load(art_path) as Texture2D
 	%LblMission.text = q["title"]
-	lbl_quest_info.text = "Kos Tenaga: [color=cyan]-%d AP[/color]   |   Ganjaran: [color=lime]+%d EXP[/color], [color=gold]%d~%d Gil[/color], +%d FP\nBoss Stage: [b]%s[/b] (%s | DEF %d)   |   Kuasa ATK Deck Anda: [color=lime][b]%d[/b][/color]%s" % [
+	lbl_quest_info.text = "Kos Tenaga: [color=cyan]-%d AP[/color]   |   Ganjaran: [color=lime]+%d EXP[/color], [color=gold]%d~%d Gil[/color], +%d FP\nBoss Stage: [b]%s[/b] (%s | DEF %d)   |   Kuasa ATK Deck Anda: [color=lime][b]%d[/b][/color]%s\nGanjaran run ini: [color=gold]%s[/color]" % [
 		q["ap_cost"], q["exp_gain"], q["gil_min"], q["gil_max"], q.get("friend_pts_gain", 15),
-		q["boss_name"], _faction_name(q["boss_faction"]), q["boss_def"], GameManager.get_deck_total_power(true), cleared_tag
+		q["boss_name"], _faction_name(q["boss_faction"]), q["boss_def"], GameManager.get_deck_total_power(true), cleared_tag,
+		reward_status
 	]
 
 	bar_quest_prgs.value = prgs
 	lbl_quest_prgs.text = "Progres %d%%" % prgs
 	btn_proceed.text = "Teruskan   ›   %d AP" % q["ap_cost"]
-	btn_proceed.disabled = GameManager.ap < int(q["ap_cost"])
+	btn_proceed.disabled = not GameManager.is_quest_unlocked(idx) or GameManager.ap < int(q["ap_cost"])
+	btn_abandon_quest.visible = prgs > 0
 
 	var relic_parts: Array[String] = []
 	for r_name in GameManager.relics_found.keys():
 		relic_parts.append("%s x%d" % [r_name, GameManager.relics_found[r_name]])
 	lbl_relics.text = "🏺 Relik Ditemui: " + (", ".join(relic_parts) if not relic_parts.is_empty() else "Tiada lagi (Kumpul 3x untuk bonus King Kujata!)")
+
+func _refresh_quest_options() -> void:
+	if opt_quest.item_count != GameManager.quests.size():
+		return
+	for idx in range(GameManager.quests.size()):
+		var q: Dictionary = GameManager.quests[idx]
+		var unlocked := GameManager.is_quest_unlocked(idx)
+		var option_text := "%s (AP -%d)" % [q["title"], q["ap_cost"]]
+		if not unlocked:
+			option_text += " [TERKUNCI]"
+		opt_quest.set_item_text(idx, option_text)
+		opt_quest.set_item_disabled(idx, not unlocked)
+	if GameManager.current_quest_index >= 0 and GameManager.current_quest_index < opt_quest.item_count:
+		opt_quest.select(GameManager.current_quest_index)
+
+func _on_quest_selected(idx: int) -> void:
+	AudioManager.play_click()
+	pending_quest_index = -1
+	pending_abandon_only = false
+	var result := GameManager.select_quest(idx)
+	if result.get("requires_confirmation", false):
+		pending_quest_index = idx
+		opt_quest.select(GameManager.current_quest_index)
+		var current_q: Dictionary = GameManager.quests[GameManager.current_quest_index]
+		var current_q_id: String = current_q["id"]
+		var current_progress := int(GameManager.quest_progress.get(current_q_id, 0))
+		close_quest_dialog.dialog_text = "Adventure %s belum selesai (%d%%). Menutupnya akan reset progres dan menjadikan ganjaran run seterusnya 50%%, termasuk peluang drop. Teruskan?" % [
+			current_q["title"], current_progress
+		]
+		close_quest_dialog.popup_centered()
+		return
+	if not result.get("ok", false):
+		_append_quest_log("[color=red]%s[/color]" % result.get("msg", "Gagal memilih Adventure."))
+		opt_quest.select(GameManager.current_quest_index)
+
+func _on_abandon_quest_pressed() -> void:
+	AudioManager.play_click()
+	var current_q: Dictionary = GameManager.quests[GameManager.current_quest_index]
+	var current_q_id: String = current_q["id"]
+	var current_progress := int(GameManager.quest_progress.get(current_q_id, 0))
+	if current_progress <= 0:
+		return
+	pending_quest_index = -1
+	pending_abandon_only = true
+	close_quest_dialog.dialog_text = "Tutup Adventure %s pada progres %d%%? Progres akan direset dan ganjaran ulangan seterusnya menjadi 50%%, termasuk peluang drop." % [
+		current_q["title"], current_progress
+	]
+	close_quest_dialog.popup_centered()
+
+func _on_close_quest_confirmed() -> void:
+	AudioManager.play_click()
+	if pending_abandon_only:
+		var result := GameManager.abandon_current_quest()
+		pending_abandon_only = false
+		if result.get("ok", false):
+			_append_quest_log("[color=orange]Adventure %s ditutup; progres direset. Ganjaran ulangan seterusnya ialah 50%%.[/color]" % result["quest_title"])
+		else:
+			_append_quest_log("[color=red]%s[/color]" % result.get("msg", "Gagal menutup Adventure."))
+		return
+	if pending_quest_index < 0:
+		return
+	var closed_q: Dictionary = GameManager.quests[GameManager.current_quest_index]
+	var result := GameManager.select_quest(pending_quest_index, true)
+	pending_quest_index = -1
+	opt_quest.select(GameManager.current_quest_index)
+	if result.get("ok", false):
+		_append_quest_log("[color=orange]Adventure %s ditutup; progres direset. Ganjaran ulangan seterusnya ialah 50%%.[/color]" % closed_q["title"])
+	else:
+		_append_quest_log("[color=red]%s[/color]" % result.get("msg", "Gagal menutup Adventure."))
+
+func _on_close_quest_canceled() -> void:
+	AudioManager.play_click()
+	pending_quest_index = -1
+	pending_abandon_only = false
+	opt_quest.select(GameManager.current_quest_index)
 
 func _on_proceed_pressed() -> void:
 	AudioManager.play_click()
@@ -700,8 +793,10 @@ func _switch_fusion_mode(m: FusionMode) -> void:
 	_refresh_all()
 
 func _refresh_fusion_tab() -> void:
-	if selected_base_uid != "" and GameManager.find_card(selected_base_uid) == null:
-		selected_base_uid = ""
+	if selected_base_uid != "":
+		var selected_base := GameManager.find_card(selected_base_uid)
+		if selected_base == null or (fusion_mode == FusionMode.EVOLVE and selected_base.locked):
+			selected_base_uid = ""
 	var valid_mats: Array[String] = []
 	for uid in selected_material_uids:
 		if uid != selected_base_uid and GameManager.find_card(uid) != null:
@@ -736,7 +831,10 @@ func _refresh_fusion_tab() -> void:
 				lbl_preview.text = "[color=yellow]%s[/color]" % prev.get("reason", "")
 				btn_execute_fusion.disabled = true
 			else:
-				var sim_inst := CardInstance.new("preview", base.card_id, prev["new_level"], prev["new_exp"], base.skill_level, base.locked)
+				var sim_inst := CardInstance.new(
+					"preview", base.card_id, prev["new_level"], prev["new_exp"],
+					base.skill_level, base.locked, base.bonus_atk, base.bonus_def
+				)
 				var res_view := CardWidget.create_card_view(sim_inst, true, "HASIL ENHANCE", Color(0.25, 1.0, 0.55))
 				res_view.custom_minimum_size = Vector2(205, 244)
 				fusion_stage_row.add_child(res_view)
@@ -760,7 +858,10 @@ func _refresh_fusion_tab() -> void:
 					btn_execute_fusion.disabled = true
 				else:
 					var nt: CardData = prev["next_template"]
-					var evo_inst := CardInstance.new("preview_evo", nt.card_id, 1, 0, 1, false)
+					var evo_inst := CardInstance.new(
+						"preview_evo", nt.card_id, 1, 0, 1, false,
+						int(prev["inherit_bonus_atk"]), int(prev["inherit_bonus_def"])
+					)
 					var evo_view := CardWidget.create_card_view(evo_inst, true, "EVOLVED FORM!", Color(1.0, 0.84, 0.20))
 					evo_view.custom_minimum_size = Vector2(205, 244)
 					fusion_stage_row.add_child(evo_view)
@@ -803,7 +904,7 @@ func _refresh_fusion_tab() -> void:
 			badge,
 			border,
 			"Base",
-			is_base or tpl.is_material,
+			is_base or tpl.is_material or (fusion_mode == FusionMode.EVOLVE and card.locked),
 			"Batal" if is_mat else ("Bahan" if fusion_mode == FusionMode.ENHANCE else "Partner"),
 			is_base or card.locked or in_deck,
 			true
@@ -871,6 +972,7 @@ func _refresh_gacha_tab() -> void:
 	%BtnNormal1.disabled = GameManager.friend_pts < 200
 	%BtnNormal5.disabled = GameManager.friend_pts < 1000
 	%BtnTicket1.disabled = GameManager.rare_tickets < 1
+	%BtnTicket5.disabled = GameManager.rare_tickets < 5
 	%BtnGil1.disabled = GameManager.gil < 2500
 	%BtnGil5.disabled = GameManager.gil < 12500
 

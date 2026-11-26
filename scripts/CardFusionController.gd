@@ -42,6 +42,8 @@ static func preview_enhance(base_card: CardInstance, materials: Array[CardInstan
 		ratio = float(sim_level - 1) / float(max_lv - 1)
 	var new_atk := int(round(lerpf(float(base_tpl.base_atk), float(base_tpl.max_atk), clampf(ratio, 0.0, 1.0))))
 	var new_def := int(round(lerpf(float(base_tpl.base_def), float(base_tpl.max_def), clampf(ratio, 0.0, 1.0))))
+	new_atk += base_card.bonus_atk
+	new_def += base_card.bonus_def
 
 	return {
 		"valid": true,

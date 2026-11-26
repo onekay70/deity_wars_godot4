@@ -28,6 +28,8 @@ func _ready() -> void:
 	btn_clear.pressed.connect(_on_clear_pressed)
 	%BtnAddPack.pressed.connect(_on_add_test_pack)
 	%BtnReset.pressed.connect(_on_reset_pressed)
+	%BtnAddPack.visible = OS.is_debug_build()
+	%BtnReset.visible = OS.is_debug_build()
 	_switch_mode(Mode.ENHANCE)
 
 func _switch_mode(m: Mode) -> void:
@@ -46,8 +48,10 @@ func _refresh_all() -> void:
 	]
 
 	# Validate existing selections
-	if selected_base_uid != "" and GameManager.find_card(selected_base_uid) == null:
-		selected_base_uid = ""
+	if selected_base_uid != "":
+		var base := GameManager.find_card(selected_base_uid)
+		if base == null or (current_mode == Mode.EVOLVE and base.locked):
+			selected_base_uid = ""
 	var valid_mats: Array[String] = []
 	for uid in selected_material_uids:
 		if uid != selected_base_uid and GameManager.find_card(uid) != null:
@@ -152,7 +156,7 @@ func _rebuild_card_list() -> void:
 
 		var btn_base := Button.new()
 		btn_base.text = "Base"
-		btn_base.disabled = is_base or tpl.is_material
+		btn_base.disabled = is_base or tpl.is_material or (current_mode == Mode.EVOLVE and card.locked)
 		btn_base.pressed.connect(func(): _select_base(card.uid))
 		row.add_child(btn_base)
 

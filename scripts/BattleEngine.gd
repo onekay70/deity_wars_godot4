@@ -95,50 +95,98 @@ static func simulate_battle(
 		var t := c.get_template()
 		if not t or t.skill_name == "":
 			continue
-		if randf() <= t.skill_proc_rate:
-			var pwr := c.get_effective_skill_power()
-			var c_stat := c.get_current_atk() if is_player_attacking else c.get_current_def()
-			var gain := 0
-			match t.skill_type:
-				CardData.SkillType.BOOST_FACTION_ATK:
-					if is_player_attacking and t.faction == dom_faction:
-						gain = int(round(base_player_power * pwr))
-				CardData.SkillType.BOOST_FACTION_DEF:
-					if not is_player_attacking and t.faction == dom_faction:
-						gain = int(round(base_player_power * pwr))
-				CardData.SkillType.BOOST_ALL_ATK:
+		var pwr := c.get_effective_skill_power()
+		var gain := 0
+		var reduction := 0
+		var applies := false
+		match t.skill_type:
+			CardData.SkillType.BOOST_FACTION_ATK:
+				applies = is_player_attacking and t.faction == dom_faction
+				if applies:
 					gain = int(round(base_player_power * pwr))
-				CardData.SkillType.DIRECT_STRIKE:
-					gain = int(round(c_stat * (1.0 + pwr)))
-				CardData.SkillType.DEBUFF_FOE_DEF:
-					var red := int(round(base_enemy_power * pwr))
-					enemy_debuff += red
-					player_triggered_uids.append(c.uid)
-					triggered_skills.append("%s -> %s (-%d Enemy)" % [t.card_name, t.skill_name, red])
-					logs.append("[color=gold]SKILL ACTIVATE! [%s] melancarkan '%s': %s (-%d kuasa musuh)![/color]" % [
-						t.card_name, t.skill_name, t.skill_desc, red
-					])
-					continue
+			CardData.SkillType.BOOST_FACTION_DEF:
+				applies = not is_player_attacking and t.faction == dom_faction
+				if applies:
+					gain = int(round(base_player_power * pwr))
+			CardData.SkillType.BOOST_ALL_ATK:
+				applies = is_player_attacking
+				if applies:
+					gain = int(round(base_player_power * pwr))
+			CardData.SkillType.DIRECT_STRIKE:
+				applies = is_player_attacking
+				if applies:
+					gain = int(round(c.get_current_atk() * pwr))
+			CardData.SkillType.DEBUFF_FOE_DEF:
+				applies = is_player_attacking
+				if applies:
+					reduction = int(round(base_enemy_power * pwr))
 
-			if gain > 0:
-				skill_bonus_player += gain
-				player_triggered_uids.append(c.uid)
-				triggered_skills.append("%s -> %s (+%d)" % [t.card_name, t.skill_name, gain])
-				logs.append("[color=gold]SKILL ACTIVATE! [%s] melancarkan '%s': %s (+%d)![/color]" % [
-					t.card_name, t.skill_name, t.skill_desc, gain
-				])
+		if not applies or randf() > t.skill_proc_rate:
+			continue
+
+		player_triggered_uids.append(c.uid)
+		if reduction > 0:
+			enemy_debuff += reduction
+			triggered_skills.append("%s -> %s (-%d Enemy)" % [t.card_name, t.skill_name, reduction])
+			logs.append("[color=gold]SKILL ACTIVATE! [%s] melancarkan '%s': %s (-%d kuasa musuh)![/color]" % [
+				t.card_name, t.skill_name, t.skill_desc, reduction
+			])
+		elif gain > 0:
+			skill_bonus_player += gain
+			triggered_skills.append("%s -> %s (+%d)" % [t.card_name, t.skill_name, gain])
+			logs.append("[color=gold]SKILL ACTIVATE! [%s] melancarkan '%s': %s (+%d)![/color]" % [
+				t.card_name, t.skill_name, t.skill_desc, gain
+			])
 
 	var enemy_skill_bonus := 0
+	var player_debuff := 0
 	var enemy_triggered_indices: Array[int] = []
+	var enemy_dom_faction := get_dominant_faction(enemy_cards)
 	for idx in range(enemy_cards.size()):
 		var ec := enemy_cards[idx]
 		var et := ec.get_template()
-		if et and randf() <= et.skill_proc_rate * 0.85:
-			var egain := int(round(base_enemy_power * et.skill_power * 0.75))
-			enemy_skill_bonus += egain
-			enemy_triggered_indices.append(idx)
+		if not et or et.skill_name == "":
+			continue
+
+		var enemy_power := ec.get_effective_skill_power() * 0.75
+		var enemy_gain := 0
+		var player_reduction := 0
+		var enemy_applies := false
+		match et.skill_type:
+			CardData.SkillType.BOOST_FACTION_ATK:
+				enemy_applies = not is_player_attacking and et.faction == enemy_dom_faction
+				if enemy_applies:
+					enemy_gain = int(round(base_enemy_power * enemy_power))
+			CardData.SkillType.BOOST_FACTION_DEF:
+				enemy_applies = is_player_attacking and et.faction == enemy_dom_faction
+				if enemy_applies:
+					enemy_gain = int(round(base_enemy_power * enemy_power))
+			CardData.SkillType.BOOST_ALL_ATK:
+				enemy_applies = not is_player_attacking
+				if enemy_applies:
+					enemy_gain = int(round(base_enemy_power * enemy_power))
+			CardData.SkillType.DIRECT_STRIKE:
+				enemy_applies = not is_player_attacking
+				if enemy_applies:
+					enemy_gain = int(round(ec.get_current_atk() * enemy_power))
+			CardData.SkillType.DEBUFF_FOE_DEF:
+				enemy_applies = not is_player_attacking
+				if enemy_applies:
+					player_reduction = int(round(base_player_power * enemy_power))
+
+		if not enemy_applies or randf() > et.skill_proc_rate * 0.85:
+			continue
+
+		enemy_triggered_indices.append(idx)
+		if player_reduction > 0:
+			player_debuff += player_reduction
+			logs.append("[color=orange]MUSUH SKILL! [%s] mengaktifkan '%s' (-%d kuasa anda)![/color]" % [
+				et.card_name, et.skill_name, player_reduction
+			])
+		elif enemy_gain > 0:
+			enemy_skill_bonus += enemy_gain
 			logs.append("[color=orange]MUSUH SKILL! [%s] mengaktifkan '%s' (+%d)![/color]" % [
-				et.card_name, et.skill_name, egain
+				et.card_name, et.skill_name, enemy_gain
 			])
 
 	var mult := get_faction_multiplier(dom_faction, enemy_faction) if is_player_attacking else get_faction_multiplier(enemy_faction, dom_faction)
@@ -149,6 +197,7 @@ static func simulate_battle(
 
 	var player_final := int(round((base_player_power + synergy_bonus + skill_bonus_player) * mult))
 	var enemy_final := maxi(100, base_enemy_power + enemy_skill_bonus - enemy_debuff)
+	player_final = maxi(100, player_final - player_debuff)
 
 	player_final = int(round(player_final * randf_range(0.96, 1.04)))
 	enemy_final = int(round(enemy_final * randf_range(0.96, 1.04)))
