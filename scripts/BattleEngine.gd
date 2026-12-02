@@ -41,8 +41,24 @@ static func simulate_battle(
 		enemy_faction: CardData.Faction,
 		enemy_atk: int,
 		enemy_def: int,
-		enemy_cards: Array[CardInstance] = []
+		enemy_cards: Array[CardInstance] = [],
+		rng: RandomNumberGenerator = null,
+		seed: int = 0
 	) -> Dictionary:
+	# RNG boleh disuntik: hantar RandomNumberGenerator yang sudah di-seed untuk
+	# keputusan deterministik, atau beri `seed` untuk enjin mencipta RNG sendiri.
+	var battle_rng := rng
+	var battle_seed := 0
+	if battle_rng != null:
+		battle_seed = int(battle_rng.seed)
+	else:
+		battle_rng = RandomNumberGenerator.new()
+		if seed != 0:
+			battle_rng.seed = seed
+			battle_seed = seed
+		else:
+			battle_rng.randomize()
+			battle_seed = int(battle_rng.seed)
 
 	var logs: Array[String] = []
 	var mode_label := "OFFENSIVE BATTLE (ATK DECK)" if is_player_attacking else "DEFENSIVE CLASH (DEF DECK)"
@@ -61,7 +77,8 @@ static func simulate_battle(
 			"player_final": 0,
 			"enemy_final": enemy_def if is_player_attacking else enemy_atk,
 			"logs": logs,
-			"triggered_skills": []
+			"triggered_skills": [],
+			"seed": battle_seed
 		}
 
 	var base_player_power := 0
@@ -121,7 +138,7 @@ static func simulate_battle(
 				if applies:
 					reduction = int(round(base_enemy_power * pwr))
 
-		if not applies or randf() > t.skill_proc_rate:
+		if not applies or battle_rng.randf() > t.skill_proc_rate:
 			continue
 
 		player_triggered_uids.append(c.uid)
@@ -174,7 +191,7 @@ static func simulate_battle(
 				if enemy_applies:
 					player_reduction = int(round(base_player_power * enemy_power))
 
-		if not enemy_applies or randf() > et.skill_proc_rate * 0.85:
+		if not enemy_applies or battle_rng.randf() > et.skill_proc_rate * 0.85:
 			continue
 
 		enemy_triggered_indices.append(idx)
@@ -199,8 +216,8 @@ static func simulate_battle(
 	var enemy_final := maxi(100, base_enemy_power + enemy_skill_bonus - enemy_debuff)
 	player_final = maxi(100, player_final - player_debuff)
 
-	player_final = int(round(player_final * randf_range(0.96, 1.04)))
-	enemy_final = int(round(enemy_final * randf_range(0.96, 1.04)))
+	player_final = int(round(player_final * battle_rng.randf_range(0.96, 1.04)))
+	enemy_final = int(round(enemy_final * battle_rng.randf_range(0.96, 1.04)))
 
 	var victory := player_final >= enemy_final
 	logs.append("[b]KEPUTUSAN AKHIR: Anda %d  vs  %s %d[/b]" % [player_final, enemy_name, enemy_final])
@@ -208,6 +225,7 @@ static func simulate_battle(
 		logs.append("[color=lime][b]>>> VICTORY! <<<[/b][/color]")
 	else:
 		logs.append("[color=red][b]>>> DEFEAT! Tingkatkan level kad atau ubah susunan Deck. <<<[/b][/color]")
+	logs.append("[i]Seed pertempuran: %d[/i]" % battle_seed)
 
 	return {
 		"victory": victory,
@@ -220,7 +238,8 @@ static func simulate_battle(
 		"player_final": player_final,
 		"enemy_final": enemy_final,
 		"logs": logs,
-		"triggered_skills": triggered_skills
+		"triggered_skills": triggered_skills,
+		"seed": battle_seed
 	}
 
 static func _fac_name(f: CardData.Faction) -> String:
