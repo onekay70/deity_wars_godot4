@@ -74,6 +74,10 @@ const BAND_ENEMY_MIN := 80.0
 const BAND_ENEMY_MAX := 90.0
 const BAND_BOSS_MIN := 55.0
 const BAND_BOSS_MAX := 75.0
+# Jalur untuk deck SUBOPTIMUM (pemain yang membaca faksi tetapi bukan
+# pengoptimum penuh): cukup sukar untuk tidak remeh, cukup mampu untuk adil.
+const BAND_SUBOPT_MIN := 50.0
+const BAND_SUBOPT_MAX := 95.0
 const TIPIKAL_BASELINE := {
 	"q_1_1": {"enemy": 87.3, "boss": 71.2},
 	"q_1_2": {"enemy": 86.8, "boss": 73.6},
@@ -129,7 +133,9 @@ func _ready() -> void:
 	print("Deck: maksimum 5 kad, kos MP mesti muat; cara pemilihan berbeza mengikut profil di atas.")
 	print("Faksi: %s" % ("deck mengejar kelebihan faksi (lalai; padan dengan UI)" if faction_aware else "deck tidak mengejar faksi (--faction-blind; had bawah)"))
 	if check_mode:
-		print("--check: 24 angka TIPIKAL dibandingkan dengan baseline (+/-%.1f mata peratus); sisihan -> exit code 1" % CHECK_TOLERANCE)
+		print("--check: 24 angka TIPIKAL lwn baseline (+/-%.1f mata) + jalur SUBOPT %.0f-%.0f%%; sisihan -> exit code 1" % [
+			CHECK_TOLERANCE, BAND_SUBOPT_MIN, BAND_SUBOPT_MAX
+		])
 	print("")
 
 	var exp_total := 0
@@ -802,6 +808,20 @@ func _check_baseline(rows: Array[Dictionary], runs: int) -> bool:
 		for event_key in TIPIKAL_BASELINE[qid].keys():
 			if not seen.has("%s|%s" % [qid, event_key]):
 				skipped.append("%s/%s" % [qid, event_key])
+	var subopt_rows: Array[Dictionary] = []
+	var subopt_failures := 0
+	for row in rows:
+		if str(row["profile"]) != "suboptimum":
+			continue
+		var s_actual := float(row["win_rate"]) * 100.0
+		var s_ok := s_actual >= BAND_SUBOPT_MIN and s_actual <= BAND_SUBOPT_MAX
+		if not s_ok:
+			subopt_failures += 1
+		print("  %-6s %-6s %-5s kini %5.1f%% | jalur %.0f-%.0f %s" % [
+			"LULUS" if s_ok else "SISIH", str(row["quest"]), str(row["event"]), s_actual,
+			BAND_SUBOPT_MIN, BAND_SUBOPT_MAX, "ok" if s_ok else "LUAR"
+		])
+		subopt_rows.append(row)
 	var total := checked + skipped.size()
 	if not skipped.is_empty():
 		print("  LANGKAU: %d angka tidak dijalankan (%s)" % [skipped.size(), ", ".join(skipped)])
@@ -809,10 +829,11 @@ func _check_baseline(rows: Array[Dictionary], runs: int) -> bool:
 	print("  Angka disemak: %d/%d | sisihan: %d | luar jalur: %d | langkau: %d | toleransi +/-%.1f mata" % [
 		checked, total, failures, band_failures, skipped.size(), CHECK_TOLERANCE
 	])
-	print("  Jalur kesukaran: biasa %.0f-%.0f%%, bos %.0f-%.0f%%" % [
-		BAND_ENEMY_MIN, BAND_ENEMY_MAX, BAND_BOSS_MIN, BAND_BOSS_MAX
+	print("  Jalur kesukaran: biasa %.0f-%.0f%%, bos %.0f-%.0f%% (TIPIKAL) | SUBOPT %.0f-%.0f%%" % [
+		BAND_ENEMY_MIN, BAND_ENEMY_MAX, BAND_BOSS_MIN, BAND_BOSS_MAX, BAND_SUBOPT_MIN, BAND_SUBOPT_MAX
 	])
-	var passed := failures == 0 and band_failures == 0 and skipped.is_empty()
+	print("  SUBOPT disemak: %d | luar jalur: %d" % [subopt_rows.size(), subopt_failures])
+	var passed := failures == 0 and band_failures == 0 and subopt_failures == 0 and skipped.is_empty()
 	print("  Keputusan baseline: %s" % ("LULUS" if passed else "GAGAL"))
 	return passed
 
@@ -835,7 +856,7 @@ func _print_baseline_block(rows: Array[Dictionary], runs: int) -> void:
 		print("# AMARAN: gate dikalibrasi pada %d larian; nilai ini bukan baseline gate." % RUNS_DEFAULT)
 	print("const TIPIKAL_BASELINE := {")
 	for qid in order:
-		print("	\"%s\": {\"enemy\": %.1f, \"boss\": %.1f}," % [
+		print("\t\"%s\": {\"enemy\": %.1f, \"boss\": %.1f}," % [
 			qid, float(values[qid].get("enemy", 0.0)), float(values[qid].get("boss", 0.0))
 		])
 	print("}")
