@@ -83,6 +83,10 @@ const BAND_BOSS_MAX := 75.0
 # pengoptimum penuh): cukup sukar untuk tidak remeh, cukup mampu untuk adil.
 const BAND_SUBOPT_MIN := 50.0
 const BAND_SUBOPT_MAX := 95.0
+# Jarak dari tepi jalur yang dianggap berisiko: angka dalam margin ini ditandakan
+# HAMPIR sebagai amaran (tidak menggagalkan gate), kerana retune kecil boleh
+# menolaknya keluar jalur.
+const BAND_MARGIN := 2.0
 const TIPIKAL_BASELINE := {
 	"q_1_1": {"enemy": 87.3, "boss": 71.2},
 	"q_1_2": {"enemy": 86.8, "boss": 73.6},
@@ -860,6 +864,7 @@ func _check_baseline(rows: Array[Dictionary], runs: int) -> bool:
 	var checked := 0
 	var failures := 0
 	var band_failures := 0
+	var band_warnings := 0
 	for row in rows:
 		if str(row["profile"]) != "tipikal":
 			continue
@@ -872,7 +877,11 @@ func _check_baseline(rows: Array[Dictionary], runs: int) -> bool:
 		var in_band := actual >= band_min and actual <= band_max
 		if not in_band:
 			band_failures += 1
-		var band_text := "%.0f-%.0f %s" % [band_min, band_max, "ok" if in_band else "LUAR"]
+		var near_edge := in_band and (actual - band_min <= BAND_MARGIN or band_max - actual <= BAND_MARGIN)
+		if near_edge:
+			band_warnings += 1
+		var band_state := "LUAR" if not in_band else ("HAMPIR" if near_edge else "ok")
+		var band_text := "%.0f-%.0f %s" % [band_min, band_max, band_state]
 		if not TIPIKAL_BASELINE.has(qid):
 			print("  BARU   %-6s %-5s kini %5.1f%% | jalur %s | tiada baseline untuk stage ini" % [
 				qid, event_key, actual, band_text
@@ -900,11 +909,14 @@ func _check_baseline(rows: Array[Dictionary], runs: int) -> bool:
 			continue
 		var s_actual := float(row["win_rate"]) * 100.0
 		var s_ok := s_actual >= BAND_SUBOPT_MIN and s_actual <= BAND_SUBOPT_MAX
+		var s_near := s_ok and (s_actual - BAND_SUBOPT_MIN <= BAND_MARGIN or BAND_SUBOPT_MAX - s_actual <= BAND_MARGIN)
 		if not s_ok:
 			subopt_failures += 1
+		if s_near:
+			band_warnings += 1
 		print("  %-6s %-6s %-5s kini %5.1f%% | jalur %.0f-%.0f %s" % [
 			"LULUS" if s_ok else "SISIH", str(row["quest"]), str(row["event"]), s_actual,
-			BAND_SUBOPT_MIN, BAND_SUBOPT_MAX, "ok" if s_ok else "LUAR"
+			BAND_SUBOPT_MIN, BAND_SUBOPT_MAX, "LUAR" if not s_ok else ("HAMPIR" if s_near else "ok")
 		])
 		subopt_rows.append(row)
 	var total := checked + skipped.size()
@@ -918,6 +930,10 @@ func _check_baseline(rows: Array[Dictionary], runs: int) -> bool:
 		BAND_ENEMY_MIN, BAND_ENEMY_MAX, BAND_BOSS_MIN, BAND_BOSS_MAX, BAND_SUBOPT_MIN, BAND_SUBOPT_MAX
 	])
 	print("  SUBOPT disemak: %d | luar jalur: %d" % [subopt_rows.size(), subopt_failures])
+	if band_warnings > 0:
+		print("  HAMPIR: %d angka dalam %.0f mata dari tepi jalur (amaran, bukan kegagalan)." % [
+			band_warnings, BAND_MARGIN
+		])
 	var passed := failures == 0 and band_failures == 0 and subopt_failures == 0 and skipped.is_empty()
 	print("  Keputusan baseline: %s" % ("LULUS" if passed else "GAGAL"))
 	return passed
