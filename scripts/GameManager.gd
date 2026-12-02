@@ -824,12 +824,13 @@ func fight_rival(rival_idx: int, player_attacks: bool) -> Dictionary:
 	var e_lv: int = int(r["card_level"])
 	var enemy_cards := _build_temp_cards(r["card_ids"], e_lv)
 	var card_atk := 0
-	var e_def := 0
+	var card_def := 0
 	for inst in enemy_cards:
 		card_atk += inst.get_current_atk()
-		e_def += inst.get_current_def()
-	# Rival boleh menetapkan ATK efektif sendiri; jika tiada, guna jumlah kad.
+		card_def += inst.get_current_def()
+	# Rival boleh menetapkan ATK/DEF efektif sendiri; jika tiada, guna jumlah kad.
 	var e_atk: int = int(r.get("enemy_atk", card_atk))
+	var e_def: int = int(r.get("enemy_def", card_def))
 
 	var my_cards := get_deck_cards(player_attacks)
 	var res := BattleEngine.simulate_battle(

@@ -13,7 +13,10 @@ static func get_rivals() -> Array[Dictionary]:
 			"reward_exp": 22,
 			"reward_tickets": 0,
 			"card_ids": ["arth_1", "fenrir_1", "goblin_1"],
-			"card_level": 6
+			"card_level": 6,
+			# DEF efektif dinaikkan daripada jumlah kad (2,547) supaya duel SERANG
+			# tidak lagi percuma.
+			"enemy_def": 37500
 		},
 		{
 			"id": "rival_2",
@@ -25,7 +28,10 @@ static func get_rivals() -> Array[Dictionary]:
 			"reward_exp": 38,
 			"reward_tickets": 0,
 			"card_ids": ["seraph_1", "griffin_1", "cherub_2", "cherub_1"],
-			"card_level": 12
+			"card_level": 12,
+			# DEF efektif dinaikkan daripada jumlah kad (5,818) supaya duel SERANG
+			# tidak lagi percuma.
+			"enemy_def": 48000
 		},
 		{
 			"id": "rival_3",
@@ -37,7 +43,10 @@ static func get_rivals() -> Array[Dictionary]:
 			"reward_exp": 65,
 			"reward_tickets": 1,
 			"card_ids": ["cerberus_1", "jackal_2", "imp_2", "imp_2", "arth_2"],
-			"card_level": 18
+			"card_level": 18,
+			# DEF efektif dinaikkan daripada jumlah kad (10,656) supaya duel SERANG
+			# tidak lagi percuma.
+			"enemy_def": 80000
 		},
 		{
 			"id": "rival_4",
@@ -49,7 +58,10 @@ static func get_rivals() -> Array[Dictionary]:
 			"reward_exp": 100,
 			"reward_tickets": 1,
 			"card_ids": ["fenrir_3", "golem_3", "arth_3", "seraph_2", "griffin_2"],
-			"card_level": 28
+			"card_level": 28,
+			# DEF efektif dinaikkan daripada jumlah kad (30,273) supaya duel SERANG
+			# tidak lagi percuma.
+			"enemy_def": 91000
 		},
 		{
 			"id": "rival_5",
@@ -64,7 +76,10 @@ static func get_rivals() -> Array[Dictionary]:
 			"card_level": 40,
 			# ATK efektif lebih rendah daripada jumlah kad (56,362) supaya duel
 			# DEF pemain pada tahap padanan kekal boleh dimenangi.
-			"enemy_atk": 39000
+			"enemy_atk": 39000,
+			# DEF efektif dinaikkan daripada jumlah kad (37,749) supaya duel SERANG
+			# tidak lagi percuma.
+			"enemy_def": 100000
 		},
 		{
 			"id": "rival_6",
@@ -79,6 +94,9 @@ static func get_rivals() -> Array[Dictionary]:
 			"card_level": 60,
 			# ATK efektif lebih rendah daripada jumlah kad (93,915) supaya duel
 			# DEF pemain pada tahap padanan kekal boleh dimenangi.
-			"enemy_atk": 36000
+			"enemy_atk": 36000,
+			# DEF efektif dinaikkan daripada jumlah kad (81,820) supaya duel SERANG
+			# tidak lagi percuma.
+			"enemy_def": 105000
 		}
 	]

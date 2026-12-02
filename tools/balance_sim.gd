@@ -731,12 +731,13 @@ func _report_arena(quests: Array[Dictionary], runs: int) -> void:
 		var def_cap := 20 + (free_mp - int(round(free_mp * MP_ATK_SHARE_TYPICAL)))
 		var foe := _temp_cards(r["card_ids"], level, "rival")
 		var card_atk := 0
-		var e_def := 0
+		var card_def := 0
 		for c in foe:
 			card_atk += c.get_current_atk()
-			e_def += c.get_current_def()
-		# Sama seperti GameManager.fight_rival: rival boleh menetapkan ATK sendiri.
+			card_def += c.get_current_def()
+		# Sama seperti GameManager.fight_rival: rival boleh menetapkan ATK/DEF sendiri.
 		var e_atk: int = int(r.get("enemy_atk", card_atk))
+		var e_def: int = int(r.get("enemy_def", card_def))
 		var pseudo := {
 			"id": r["id"],
 			"enemy_name": r["name"],
