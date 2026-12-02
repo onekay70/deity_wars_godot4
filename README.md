@@ -56,6 +56,8 @@ Guna laluan penuh jika Godot tiada dalam `PATH`, contohnya `"C:\Godot\Godot_v4.7
 | `--enemy-def=<stage>:<nilai>` | Ganti DEF musuh biasa bagi stage tertentu, cth. `--enemy-def=q_4_2:44000`. |
 | `--check` | Gerbang regresi: bandingkan 24 win rate TIPIKAL (12 stage × biasa/boss) dengan baseline terbina, dan semak jalur SUBOPT 50–95%. |
 | `--print-baseline` | Cetak blok `TIPIKAL_BASELINE` siap tampal daripada larian semasa, untuk mengemas kini baseline selepas retune DEF. |
+| `--defense` | Laporan tambahan pertempuran pertahanan (deck DEF lawan serangan musuh). Laporan sahaja — belum digerbang oleh `--check`. |
+| `--def-share=<0-1>` | Bahagian MP bebas yang diberi kepada deck DEF dalam laporan `--defense` (lalai 0.4, iaitu baki selepas bahagian ATK; 1.0 = pemain khusus pertahanan). |
 
 Override DEF boleh diberi berbilang sekali gus dengan memisahkan pasangan menggunakan koma, cth. `--boss-def=q_1_2:7600,q_2_1:15000`.
 

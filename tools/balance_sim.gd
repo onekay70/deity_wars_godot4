@@ -53,6 +53,11 @@ var quest_filter: Array[String] = []
 var check_mode := false
 # --print-baseline: cetak blok TIPIKAL_BASELINE siap tampal daripada larian ini.
 var print_baseline := false
+# --defense: laporan tambahan pertempuran DEF (pemain bertahan). Belum digerbang.
+var defense_mode := false
+# --def-share: bahagian MP bebas yang diperuntukkan kepada deck DEF dalam laporan
+# pertahanan. Lalai 0.4 = baki selepas 60% ke ATK; 1.0 = pemain khusus pertahanan.
+var def_share := 1.0 - MP_ATK_SHARE_TYPICAL
 var _check_failed := false
 # Deck SUBOPTIMUM: calon = isian tamak ATK/MP bebas faksi + satu deck berat
 # faksi per faksi; dipilih mengikut skor ATK + sinergi + EV kemahiran separa,
@@ -119,6 +124,10 @@ func _ready() -> void:
 			check_mode = true
 		elif arg == "--print-baseline":
 			print_baseline = true
+		elif arg == "--defense":
+			defense_mode = true
+		elif arg.begins_with("--def-share="):
+			def_share = clampf(float(arg.substr("--def-share=".length())), 0.0, 1.0)
 
 	templates = CardDatabase.build_templates()
 	var quests := QuestDatabase.get_quests()
@@ -192,6 +201,22 @@ func _ready() -> void:
 					event_key.to_upper(), res["player_power"], res["enemy_power"],
 					res["win_rate"] * 100.0, res["ratio"], _verdict(res["win_rate"])
 				])
+		if defense_mode:
+			var def_mp := int(round(free_mp * def_share))
+			var def_cap := 20 + def_mp
+			var def_pool := _make_pool("tipikal", idx, int(q.get("enemy_card_level", 1)), quests)
+			var def_deck := _pick_deck_def(def_pool, def_cap, int(q["enemy_faction"]))
+			print("  %-13s %2d kad | deck %d kad / %2d MP | DEF %d | %s" % [
+				"DEFENSI", def_pool.size(), def_deck.size(), _deck_cost(def_deck),
+				_deck_def_power(def_deck), _deck_names(def_deck)
+			])
+			for event_key in ["enemy", "boss"]:
+				var def_res := _run_scenario(q, event_key, def_deck, runs, "%s|%s|defense" % [q["id"], event_key], false)
+				print("    DEF %-5s %7d DEF vs %7d ATK | menang %5.1f%% | %s" % [
+					event_key.to_upper(), def_res["player_power"], def_res["enemy_power"],
+					def_res["win_rate"] * 100.0, _verdict(def_res["win_rate"])
+				])
+
 		exp_total += int(q["exp_gain"])
 		print("")
 
@@ -544,6 +569,12 @@ func _deck_power(deck: Array[CardInstance]) -> int:
 		total += c.get_current_atk()
 	return total
 
+func _deck_def_power(deck: Array[CardInstance]) -> int:
+	var total := 0
+	for c in deck:
+		total += c.get_current_def()
+	return total
+
 func _deck_cost(deck: Array[CardInstance]) -> int:
 	var total := 0
 	for c in deck:
@@ -570,7 +601,43 @@ func _temp_cards(ids: Array, lv: int, prefix: String) -> Array[CardInstance]:
 		idx += 1
 	return out
 
-func _run_scenario(q: Dictionary, event_key: String, deck: Array[CardInstance], runs: int, scenario: String) -> Dictionary:
+func _pick_deck_def(pool: Array[CardInstance], cap: int, enemy_faction: int) -> Array[CardInstance]:
+	# Deck DEF mudah: isian tamak DEF menurun bagi setiap faksi, dipilih dengan
+	# pendarab faksi lawan musuh. Bukan pengoptimum penuh seperti _pick_deck.
+	var best: Array[CardInstance] = []
+	var best_score := -1.0
+	for faction in [-1, CardData.Faction.EARTH, CardData.Faction.HEAVEN, CardData.Faction.HELL]:
+		var cards: Array[CardInstance] = []
+		for c in pool:
+			var t := c.get_template()
+			if t == null or (faction >= 0 and int(t.faction) != faction):
+				continue
+			cards.append(c)
+		cards.sort_custom(func(a: CardInstance, b: CardInstance) -> bool:
+			if a.get_current_def() != b.get_current_def():
+				return a.get_current_def() > b.get_current_def()
+			return a.uid < b.uid
+		)
+		var deck: Array[CardInstance] = []
+		var used := 0
+		for c in cards:
+			if deck.size() >= MAX_DECK:
+				break
+			var cost: int = c.get_template().cost
+			if used + cost <= cap:
+				deck.append(c)
+				used += cost
+		var score := 0.0
+		for c in deck:
+			score += float(c.get_current_def())
+		if faction_aware:
+			score *= BattleEngine.get_faction_multiplier(BattleEngine.get_dominant_faction(deck), enemy_faction)
+		if score > best_score:
+			best_score = score
+			best = deck
+	return best
+
+func _run_scenario(q: Dictionary, event_key: String, deck: Array[CardInstance], runs: int, scenario: String, player_attacks: bool = true) -> Dictionary:
 	var is_boss := event_key == "boss"
 	var enemy_name: String = q["boss_name"] if is_boss else q["enemy_name"]
 	var enemy_faction: int = q["boss_faction"] if is_boss else q["enemy_faction"]
@@ -589,7 +656,7 @@ func _run_scenario(q: Dictionary, event_key: String, deck: Array[CardInstance], 
 	var ratio_sum := 0.0
 	for i in range(runs):
 		var res := BattleEngine.simulate_battle(
-			deck, true, enemy_name, enemy_faction, enemy_atk, enemy_def, enemy_cards,
+			deck, player_attacks, enemy_name, enemy_faction, enemy_atk, enemy_def, enemy_cards,
 			null, base_seed + i
 		)
 		_battle_count += 1
@@ -601,8 +668,10 @@ func _run_scenario(q: Dictionary, event_key: String, deck: Array[CardInstance], 
 	return {
 		"win_rate": float(wins) / float(runs),
 		"ratio": ratio_sum / float(runs),
-		"player_power": _deck_power(deck),
-		"enemy_power": enemy_def,  # Quest menyerang: kuasa musuh = DEF.
+		# Kuasa pemain mesti sepadan dengan stat yang diuji: ATK semasa menyerang,
+		# DEF semasa bertahan. Kuasa musuh pula sebaliknya.
+		"player_power": _deck_power(deck) if player_attacks else _deck_def_power(deck),
+		"enemy_power": enemy_def if player_attacks else enemy_atk,
 	}
 
 func _scenario_seed(scenario: String) -> int:
