@@ -13,7 +13,9 @@ env:
 
 jobs:
   balance-check:
-    runs-on: ubuntu-latest
+    # Dikunci pada satu imej: kemas kini imej boleh menggeser angka larian
+    # berbanding baseline yang bertoleransi +/-0.5 mata.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       # user:// resolves under XDG_DATA_HOME, so keeping every XDG dir in the
@@ -58,9 +60,18 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
-          # Exit 1 on any baseline deviation, missing figure or out-of-band
-          # win rate; keeps the curl/unzip failure codes out of the picture.
-          godot --headless --path . res://tools/balance_sim.tscn -- --runs=1000 --check
+          # Exit 1 on any baseline deviation, missing figure, out-of-band win
+          # rate or an unaffordable stage; tee keeps the full report either way.
+          godot --headless --path . res://tools/balance_sim.tscn -- --runs=1000 --check 2>&1 \
+            | tee balance-check.log
+
+      - name: Upload the balance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: balance-check-report
+          path: balance-check.log
+          if-no-files-found: warn
 
       - name: Show isolated user directory
         if: always()
