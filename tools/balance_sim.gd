@@ -66,7 +66,7 @@ const SKILL_EV_WEIGHT := 0.5
 # membuktikan tiada regresi. Sebarang sisihan atau angka tertinggal -> exit code 1.
 const CHECK_TOLERANCE := 0.5
 const TIPIKAL_BASELINE := {
-	"q_1_1": {"enemy": 87.3, "boss": 82.8},
+	"q_1_1": {"enemy": 87.3, "boss": 71.2},
 	"q_1_2": {"enemy": 86.8, "boss": 73.6},
 	"q_1_3": {"enemy": 86.6, "boss": 57.2},
 	"q_2_1": {"enemy": 85.8, "boss": 63.3},

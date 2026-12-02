@@ -28,7 +28,7 @@ static func get_quests() -> Array[Dictionary]:
 			"boss_name": "Goblin Captain",
 			"boss_faction": CardData.Faction.EARTH,
 			"boss_atk": 2500,
-			"boss_def": 4510,
+			"boss_def": 4600,
 			"boss_card_ids": ["goblin_2", "goblin_1", "arth_1"],
 			"boss_card_level": 8,
 			"drop_pool": ["goblin_1", "imp_1", "cherub_1", "arth_1", "mat_slime"],
