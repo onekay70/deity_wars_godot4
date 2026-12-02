@@ -16,7 +16,9 @@ static func get_rivals() -> Array[Dictionary]:
 			"card_level": 6,
 			# DEF efektif dinaikkan daripada jumlah kad (2,547) supaya duel SERANG
 			# tidak lagi percuma.
-			"enemy_def": 37500
+			"enemy_def": 37500,
+			# ATK efektif untuk duel bertahan (jumlah kad hanya 3,246).
+			"enemy_atk": 18200
 		},
 		{
 			"id": "rival_2",
@@ -31,7 +33,9 @@ static func get_rivals() -> Array[Dictionary]:
 			"card_level": 12,
 			# DEF efektif dinaikkan daripada jumlah kad (5,818) supaya duel SERANG
 			# tidak lagi percuma.
-			"enemy_def": 48000
+			"enemy_def": 48000,
+			# ATK efektif untuk duel bertahan (jumlah kad hanya 4,626).
+			"enemy_atk": 30000
 		},
 		{
 			"id": "rival_3",
@@ -46,7 +50,9 @@ static func get_rivals() -> Array[Dictionary]:
 			"card_level": 18,
 			# DEF efektif dinaikkan daripada jumlah kad (10,656) supaya duel SERANG
 			# tidak lagi percuma.
-			"enemy_def": 80000
+			"enemy_def": 80000,
+			# ATK efektif untuk duel bertahan (jumlah kad hanya 16,415).
+			"enemy_atk": 32000
 		},
 		{
 			"id": "rival_4",

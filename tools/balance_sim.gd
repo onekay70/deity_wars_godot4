@@ -85,6 +85,13 @@ const BAND_BOSS_MAX := 75.0
 # pengoptimum penuh): cukup sukar untuk tidak remeh, cukup mampu untuk adil.
 const BAND_SUBOPT_MIN := 50.0
 const BAND_SUBOPT_MAX := 95.0
+# Arena: dua laluan duel yang berbeza. Serang (ATK deck lwn DEF rival) mesti
+# mencabar; bertahan (DEF deck lwn ATK rival) lebih longgar kerana DEF memang
+# lebih lemah daripada ATK.
+const BAND_ARENA_SERANG_MIN := 50.0
+const BAND_ARENA_SERANG_MAX := 95.0
+const BAND_ARENA_DEF_MIN := 25.0
+const BAND_ARENA_DEF_MAX := 95.0
 # Jarak dari tepi jalur yang dianggap berisiko: angka dalam margin ini ditandakan
 # HAMPIR sebagai amaran (tidak menggagalkan gate), kerana retune kecil boleh
 # menolaknya keluar jalur.
@@ -228,8 +235,9 @@ func _ready() -> void:
 		exp_total += int(q["exp_gain"])
 		print("")
 
-	if arena_mode and quest_filter.is_empty():
-		_report_arena(quests, runs)
+	var arena_ok := true
+	if (arena_mode or check_mode) and quest_filter.is_empty():
+		arena_ok = _report_arena(quests, runs)
 
 	_print_summary(selected, rows)
 	var mp_shortfalls := 0
@@ -237,10 +245,18 @@ func _ready() -> void:
 		mp_shortfalls = _print_mp_requirement(quests)
 	var deterministic := _print_determinism_check(selected, runs)
 	if check_mode:
-		_check_failed = (not _check_baseline(rows, runs)) or mp_shortfalls > 0 or not deterministic
+		var reasons: Array[String] = []
+		var baseline_ok := _check_baseline(rows, runs)
+		if mp_shortfalls > 0:
+			reasons.append("jurang MP: %d stage" % mp_shortfalls)
+		if not deterministic:
+			reasons.append("determinisme gagal")
+		if not arena_ok:
+			reasons.append("Arena di luar jalur")
+		_check_failed = (not baseline_ok) or not reasons.is_empty()
 		print("  Keputusan --check: %s%s" % [
 			"GAGAL" if _check_failed else "LULUS",
-			"" if mp_shortfalls == 0 else " (jurang MP: %d stage)" % mp_shortfalls
+			"" if reasons.is_empty() else " (%s)" % ", ".join(reasons)
 		])
 	if print_baseline:
 		_print_baseline_block(rows, runs)
@@ -637,7 +653,10 @@ func _pick_deck_def(pool: Array[CardInstance], cap: int, enemy_faction: int) -> 
 		var deck := _fill_deck(cards, cap)
 		var score := float(_deck_def_power(deck))
 		if faction_aware:
-			score *= BattleEngine.get_faction_multiplier(BattleEngine.get_dominant_faction(deck), enemy_faction)
+			# Mod bertahan tidak memberi pendarab faksi kepada pemain; sebaliknya
+			# kuasa musuh didarab terhadap faksi dominan deck. Jadi nilai deck ikut
+			# kuasa berkesan: DEF / pendarab musuh (lebih tinggi lebih baik).
+			score /= BattleEngine.get_faction_multiplier(enemy_faction, BattleEngine.get_dominant_faction(deck))
 		if score > best_score:
 			best_score = score
 			best = deck
@@ -711,7 +730,7 @@ func _rate(rows: Array[Dictionary], quest_id: String, event_key: String, profile
 		return -1.0
 	return float(row["win_rate"])
 
-func _report_arena(quests: Array[Dictionary], runs: int) -> void:
+func _report_arena(quests: Array[Dictionary], runs: int) -> bool:
 	# Duel Arena: pemain boleh menyerang (ATK) atau bertahan (DEF). Model
 	# padanan tahap: pemain diandaikan pada level kad rival, dengan MP dan
 	# kad realistik setakat stage yang card level-nya sudah dilalui. Ini menguji
@@ -719,6 +738,8 @@ func _report_arena(quests: Array[Dictionary], runs: int) -> void:
 	# rival awal.
 	var rivals := RivalDatabase.get_rivals()
 	print("=== ARENA (pemain dipadankan pada level kad rival) ===")
+	var failures := 0
+	var near := 0
 	for r in rivals:
 		var level: int = int(r["card_level"])
 		var faction: int = int(r["faction"])
@@ -755,15 +776,30 @@ func _report_arena(quests: Array[Dictionary], runs: int) -> void:
 		print("  %-8s Lv.%2d %s | MP bebas %d (ATK %d / DEF %d)" % [
 			r["id"], level, r["name"], free_mp, atk_cap, def_cap
 		])
-		print("    SERANG   ATK %6d lwn DEF %6d | menang %5.1f%% | %s" % [
-			atk_res["player_power"], atk_res["enemy_power"],
-			atk_res["win_rate"] * 100.0, _verdict(atk_res["win_rate"])
+		var atk_pct := float(atk_res["win_rate"]) * 100.0
+		var atk_state := _band_state(atk_pct, BAND_ARENA_SERANG_MIN, BAND_ARENA_SERANG_MAX)
+		var def_pct := float(def_res["win_rate"]) * 100.0
+		var def_state := _band_state(def_pct, BAND_ARENA_DEF_MIN, BAND_ARENA_DEF_MAX)
+		for state in [atk_state, def_state]:
+			if state == "LUAR":
+				failures += 1
+			elif state == "HAMPIR":
+				near += 1
+		print("    SERANG   ATK %6d lwn DEF %6d | menang %5.1f%% | jalur %.0f-%.0f %s | %s" % [
+			atk_res["player_power"], atk_res["enemy_power"], atk_pct,
+			BAND_ARENA_SERANG_MIN, BAND_ARENA_SERANG_MAX, atk_state, _verdict(atk_res["win_rate"])
 		])
-		print("    BERTAHAN DEF %6d lwn ATK %6d | menang %5.1f%% | %s" % [
-			def_res["player_power"], def_res["enemy_power"],
-			def_res["win_rate"] * 100.0, _verdict(def_res["win_rate"])
+		print("    BERTAHAN DEF %6d lwn ATK %6d | menang %5.1f%% | jalur %.0f-%.0f %s | %s" % [
+			def_res["player_power"], def_res["enemy_power"], def_pct,
+			BAND_ARENA_DEF_MIN, BAND_ARENA_DEF_MAX, def_state, _verdict(def_res["win_rate"])
 		])
+	print("  Arena: SERANG %.0f-%.0f%% | BERTAHAN %.0f-%.0f%% | luar jalur: %d | HAMPIR: %d" % [
+		BAND_ARENA_SERANG_MIN, BAND_ARENA_SERANG_MAX,
+		BAND_ARENA_DEF_MIN, BAND_ARENA_DEF_MAX, failures, near
+	])
+	print("  Keputusan Arena: %s" % ("LULUS" if failures == 0 else "GAGAL"))
 	print("")
+	return failures == 0
 
 func _print_summary(quests: Array[Dictionary], rows: Array[Dictionary]) -> void:
 	print("=== RINGKASAN ===")
