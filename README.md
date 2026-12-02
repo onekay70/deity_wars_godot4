@@ -56,7 +56,7 @@ Guna laluan penuh jika Godot tiada dalam `PATH`, contohnya `"C:\Godot\Godot_v4.7
 
 Override DEF boleh diberi berbilang sekali gus dengan memisahkan pasangan menggunakan koma, cth. `--boss-def=q_1_2:7600,q_2_1:15000`.
 
-`--check` mencetak `LULUS` atau `SISIH` bagi setiap angka baseline, bertoleransi ±0.5 mata peratus. Kesemua 24 angka mesti dijalankan: `--check` yang digabung dengan `--quests` sehingga melangkau stage akan gagal walaupun angka yang diuji sepadan. Sebarang sisihan atau angka yang tertinggal menamatkan proses dengan exit code 1 (dan 0 hanya jika kesemua 24 angka lulus), jadi ia boleh dijadikan gerbang sebelum commit. Jalankan dengan `--runs=1000` (lalai) kerana baseline dikalibrasi pada jumlah larian itu dengan seed tetap.
+`--check` mencetak `LULUS` atau `SISIH` bagi setiap angka baseline, bertoleransi ±0.5 mata peratus. Kesemua 24 angka mesti dijalankan: `--check` yang digabung dengan `--quests` sehingga melangkau stage akan gagal walaupun angka yang diuji sepadan. Selain itu setiap angka mesti berada dalam jalur kesukaran: kad biasa 80–90% dan bos 55–75% untuk deck TIPIKAL, jadi penyelarasan DEF yang melampaui jalur tetap gagal walaupun baseline dijana semula. Sebarang sisihan, angka yang tertinggal atau angka di luar jalur menamatkan proses dengan exit code 1 (dan 0 hanya jika kesemua 24 angka lulus dan berada dalam jalur), jadi ia boleh dijadikan gerbang sebelum commit. Jalankan dengan `--runs=1000` (lalai) kerana baseline dikalibrasi pada jumlah larian itu dengan seed tetap.
 
 ## Nota penamaan
 
