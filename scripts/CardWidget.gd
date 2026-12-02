@@ -86,7 +86,7 @@ static func create_card_view(
 	header_panel.add_child(hdr_row)
 
 	var lbl_rar := Label.new()
-	lbl_rar.text = "[%s]" % _rarity_name(tpl.rarity)
+	lbl_rar.text = "[%s]" % CardData.rarity_name(tpl.rarity)
 	lbl_rar.add_theme_color_override("font_color", rar_color)
 	lbl_rar.add_theme_font_size_override("font_size", 11 if arena_mode else 13)
 	hdr_row.add_child(lbl_rar)
@@ -151,7 +151,7 @@ static func create_card_view(
 	art_vbox.add_child(art_top)
 
 	var lbl_fac := Label.new()
-	lbl_fac.text = _faction_name(tpl.faction).to_upper()
+	lbl_fac.text = CardData.faction_name(tpl.faction).to_upper()
 	lbl_fac.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl_fac.add_theme_color_override("font_color", fac_color.lightened(0.45))
 	lbl_fac.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
@@ -327,22 +327,3 @@ static func _get_rarity_color(r: CardData.Rarity) -> Color:
 		CardData.Rarity.SSR: return Color(1.0, 0.82, 0.24)
 		CardData.Rarity.LR: return Color(1.0, 0.28, 0.62)
 	return Color.WHITE
-
-static func _faction_name(f: CardData.Faction) -> String:
-	match f:
-		CardData.Faction.EARTH: return "Earth"
-		CardData.Faction.HEAVEN: return "Heaven"
-		CardData.Faction.HELL: return "Hell"
-		CardData.Faction.MATERIAL: return "Material"
-	return "Unknown"
-
-static func _rarity_name(r: CardData.Rarity) -> String:
-	match r:
-		CardData.Rarity.N: return "N"
-		CardData.Rarity.R: return "R"
-		CardData.Rarity.R_PLUS: return "R+"
-		CardData.Rarity.RR: return "RR"
-		CardData.Rarity.SR: return "SR"
-		CardData.Rarity.SSR: return "SSR"
-		CardData.Rarity.LR: return "LR"
-	return "N"
