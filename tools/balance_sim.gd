@@ -224,9 +224,13 @@ func _ready() -> void:
 	var mp_shortfalls := 0
 	if quest_filter.is_empty():
 		mp_shortfalls = _print_mp_requirement(quests, runs)
-	_print_determinism_check(selected, runs)
+	var deterministic := _print_determinism_check(selected, runs)
 	if check_mode:
-		_check_failed = (not _check_baseline(rows, runs)) or mp_shortfalls > 0
+		_check_failed = (not _check_baseline(rows, runs)) or mp_shortfalls > 0 or not deterministic
+		print("  Keputusan --check: %s%s" % [
+			"GAGAL" if _check_failed else "LULUS",
+			"" if mp_shortfalls == 0 else " (jurang MP: %d stage)" % mp_shortfalls
+		])
 	if print_baseline:
 		_print_baseline_block(rows, runs)
 
@@ -942,13 +946,44 @@ func _print_baseline_block(rows: Array[Dictionary], runs: int) -> void:
 		])
 	print("}")
 
-func _print_determinism_check(quests: Array[Dictionary], runs: int) -> void:
-	# Ulang senario yang sama dua kali: kiraan kemenangan mesti sama.
-	var q: Dictionary = quests[0]
-	var pool := _make_pool("tipikal", 0, int(q.get("enemy_card_level", 1)), quests)
-	var deck := _pick_deck(pool, 22, int(q["enemy_faction"]))
+func _print_determinism_check(quests: Array[Dictionary], runs: int) -> bool:
+	# Ulang beberapa senario (stage pertama, tengah, akhir) dua kali: kiraan
+	# kemenangan mesti sama, termasuk pemilih deck SUBOPTIMUM yang berasingan.
 	var n := mini(runs, 200)
-	var a := _run_scenario(q, "boss", deck, n, "determinism")
-	var b := _run_scenario(q, "boss", deck, n, "determinism")
-	var deterministic := is_equal_approx(float(a["win_rate"]), float(b["win_rate"]))
-	print("Semakan determinisme (seed sama diulang): %s" % ("LULUS" if deterministic else "GAGAL"))
+	var indices: Array[int] = [0]
+	if quests.size() > 2:
+		indices.append(quests.size() / 2)
+		indices.append(quests.size() - 1)
+	var checked := 0
+	var failures := 0
+	for idx in indices:
+		var q: Dictionary = quests[idx]
+		var pool := _make_pool("tipikal", idx, int(q.get("enemy_card_level", 1)), quests)
+		var deck := _pick_deck(pool, 22, int(q["enemy_faction"]))
+		for event_key in ["enemy", "boss"]:
+			var key := "determinism|%s|%s" % [q["id"], event_key]
+			var a := _run_scenario(q, event_key, deck, n, key)
+			var b := _run_scenario(q, event_key, deck, n, key)
+			checked += 1
+			if not is_equal_approx(float(a["win_rate"]), float(b["win_rate"])):
+				failures += 1
+				print("  SISIH  %s/%s: %.1f%% vs %.1f%%" % [
+					q["id"], event_key, float(a["win_rate"]) * 100.0, float(b["win_rate"]) * 100.0
+				])
+	var mid_idx: int = quests.size() / 2
+	var mq: Dictionary = quests[mid_idx]
+	var sub_pool := _make_pool("suboptimum", mid_idx, int(mq.get("enemy_card_level", 1)), quests)
+	var sub_deck := _pick_deck_subopt(sub_pool, 30, int(mq["enemy_faction"]))
+	var sub_key := "determinism|%s|boss|subopt" % mq["id"]
+	var sa := _run_scenario(mq, "boss", sub_deck, n, sub_key)
+	var sb := _run_scenario(mq, "boss", sub_deck, n, sub_key)
+	checked += 1
+	if not is_equal_approx(float(sa["win_rate"]), float(sb["win_rate"])):
+		failures += 1
+		print("  SISIH  %s/boss SUBOPT: %.1f%% vs %.1f%%" % [
+			mq["id"], float(sa["win_rate"]) * 100.0, float(sb["win_rate"]) * 100.0
+		])
+	print("Semakan determinisme (%d senario diulang): %s" % [
+		checked, "LULUS" if failures == 0 else "GAGAL"
+	])
+	return failures == 0
