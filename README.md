@@ -33,3 +33,27 @@ Screenshot menggambarkan UI build biasa tanpa butang ujian/debug. Klik gambar un
 ## Cara main
 
 Ekstrak projek Deity Wars, import `project.godot` dalam **Godot 4.7** dan tekan **F5**. Buka tab **Quest** dan pilih **Teruskan** untuk memulakan pengembaraan.
+
+## Simulasi imbangan Quest
+
+`tools/balance_sim.gd` menjalankan pertempuran Quest secara automatik (berbenih, tanpa UI) untuk menyemak keluk kesukaran setiap stage. Ia hanya mencetak laporan — tiada data permainan diubah.
+
+```bash
+godot --headless --path . res://tools/balance_sim.tscn -- --runs=1000
+```
+
+Guna laluan penuh jika Godot tiada dalam `PATH`, contohnya `"C:\Godot\Godot_v4.7.2-stable_win64.exe" --headless --path . res://tools/balance_sim.tscn -- --runs=1000`.
+
+| Argumen | Fungsi |
+| --- | --- |
+| `--runs=N` | Bilangan larian bagi setiap senario (lalai 1000). Lebih banyak larian, lebih stabil win rate. |
+| `--quests=q_1_1,q_4_3` | Hadkan simulasi kepada stage yang disenaraikan sahaja, untuk kalibrasi pantas. |
+| `--verbose` | Cetak setiap kad dalam kolam (ATK, kos MP, faksi) bagi menerangkan sebab sesuatu deck dipilih. |
+| `--faction-blind` | Matikan pengejaran kelebihan faksi semasa memilih deck; mewakili had bawah pemain yang mengabaikan faksi. |
+| `--boss-def=<stage>:<nilai>` | Ganti DEF bos bagi stage tertentu tanpa mengubah kod, cth. `--boss-def=q_1_3:85000`. |
+| `--enemy-def=<stage>:<nilai>` | Ganti DEF musuh biasa bagi stage tertentu, cth. `--enemy-def=q_4_2:44000`. |
+| `--check` | Gerbang regresi: bandingkan 24 win rate TIPIKAL (12 stage × biasa/boss) dengan baseline terbina. |
+
+Override DEF boleh diberi berbilang sekali gus dengan memisahkan pasangan menggunakan koma, cth. `--boss-def=q_1_2:7600,q_2_1:15000`.
+
+`--check` mencetak `LULUS` atau `SISIH` bagi setiap angka baseline, bertoleransi ±0.5 mata peratus. Sebarang sisihan menamatkan proses dengan exit code 1 (dan 0 jika semua lulus), jadi ia boleh dijadikan gerbang sebelum commit. Jalankan dengan `--runs=1000` (lalai) kerana baseline dikalibrasi pada jumlah larian itu dengan seed tetap.
