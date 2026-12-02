@@ -775,7 +775,7 @@ func _check_baseline(rows: Array[Dictionary], runs: int) -> bool:
 		var in_band := actual >= band_min and actual <= band_max
 		if not in_band:
 			band_failures += 1
-		var band_text := "%s %s" % [_band_label(band_min, band_max), "ok" if in_band else "LUAR"]
+		var band_text := "%.0f-%.0f %s" % [band_min, band_max, "ok" if in_band else "LUAR"]
 		if not TIPIKAL_BASELINE.has(qid):
 			print("  BARU   %-6s %-5s kini %5.1f%% | jalur %s | tiada baseline untuk stage ini" % [
 				qid, event_key, actual, band_text
@@ -792,17 +792,16 @@ func _check_baseline(rows: Array[Dictionary], runs: int) -> bool:
 			"LULUS" if ok else "SISIH", qid, event_key, base, actual, delta, band_text
 		])
 	var skipped: Array[String] = []
-	var expected := 0
 	for qid in TIPIKAL_BASELINE.keys():
 		for event_key in TIPIKAL_BASELINE[qid].keys():
-			expected += 1
 			if not seen.has("%s|%s" % [qid, event_key]):
 				skipped.append("%s/%s" % [qid, event_key])
+	var total := checked + skipped.size()
 	if not skipped.is_empty():
 		print("  LANGKAU: %d angka tidak dijalankan (%s)" % [skipped.size(), ", ".join(skipped)])
-		print("  GAGAL  : --check menuntut kesemua %d angka baseline; jalankan tanpa --quests." % expected)
+		print("  GAGAL  : --check menuntut kesemua %d angka baseline; jalankan tanpa --quests." % total)
 	print("  Angka disemak: %d/%d | sisihan: %d | luar jalur: %d | langkau: %d | toleransi +/-%.1f mata" % [
-		checked, expected, failures, band_failures, skipped.size(), CHECK_TOLERANCE
+		checked, total, failures, band_failures, skipped.size(), CHECK_TOLERANCE
 	])
 	print("  Jalur kesukaran: biasa %.0f-%.0f%%, bos %.0f-%.0f%%" % [
 		BAND_ENEMY_MIN, BAND_ENEMY_MAX, BAND_BOSS_MIN, BAND_BOSS_MAX
@@ -810,9 +809,6 @@ func _check_baseline(rows: Array[Dictionary], runs: int) -> bool:
 	var passed := failures == 0 and band_failures == 0 and skipped.is_empty()
 	print("  Keputusan baseline: %s" % ("LULUS" if passed else "GAGAL"))
 	return passed
-
-func _band_label(band_min: float, band_max: float) -> String:
-	return "%d-%d" % [int(band_min), int(band_max)]
 
 func _print_determinism_check(quests: Array[Dictionary], runs: int) -> void:
 	# Ulang senario yang sama dua kali: kiraan kemenangan mesti sama.
