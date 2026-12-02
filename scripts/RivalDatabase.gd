@@ -61,7 +61,10 @@ static func get_rivals() -> Array[Dictionary]:
 			"reward_exp": 150,
 			"reward_tickets": 1,
 			"card_ids": ["lilith_2", "ifrit_2", "jackal_3", "cerberus_2", "babylon_1"],
-			"card_level": 40
+			"card_level": 40,
+			# ATK efektif lebih rendah daripada jumlah kad (56,362) supaya duel
+			# DEF pemain pada tahap padanan kekal boleh dimenangi.
+			"enemy_atk": 39000
 		},
 		{
 			"id": "rival_6",
@@ -73,6 +76,9 @@ static func get_rivals() -> Array[Dictionary]:
 			"reward_exp": 240,
 			"reward_tickets": 2,
 			"card_ids": ["odin_2", "babylon_2", "behemoth_1", "metatron_1", "gaia_1"],
-			"card_level": 60
+			"card_level": 60,
+			# ATK efektif lebih rendah daripada jumlah kad (93,915) supaya duel
+			# DEF pemain pada tahap padanan kekal boleh dimenangi.
+			"enemy_atk": 36000
 		}
 	]
