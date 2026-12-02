@@ -685,6 +685,14 @@ func _refresh_battle_tab() -> void:
 		lbl_sub.modulate = Color(0.82, 0.88, 0.96)
 		v.add_child(lbl_sub)
 
+		var duel := GameManager.rival_duel_power(r)
+		var lbl_power := Label.new()
+		lbl_power.text = "Kuasa Duel: Serang lwn DEF %d  |  Bertahan lwn ATK %d" % [duel["def"], duel["atk"]]
+		lbl_power.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl_power.add_theme_font_size_override("font_size", 11)
+		lbl_power.modulate = Color(0.72, 0.92, 1.0)
+		v.add_child(lbl_power)
+
 		var btn_row := HBoxContainer.new()
 		btn_row.add_theme_constant_override("separation", 8)
 		v.add_child(btn_row)

@@ -810,6 +810,22 @@ func proceed_quest(quest_idx: int) -> Dictionary:
 		"leveled_up": lv_info["leveled_up"]
 	}
 
+func rival_duel_power(r: Dictionary) -> Dictionary:
+	# Kuasa yang benar-benar digunakan dalam duel: ATK/DEF efektif rival jika
+	# ditetapkan, jika tidak jumlah kadnya. Panel Arena dan fight_rival guna
+	# sumber yang sama supaya angka yang dipaparkan tidak bercanggah.
+	var cards := _build_temp_cards(r["card_ids"], int(r["card_level"]))
+	var card_atk := 0
+	var card_def := 0
+	for inst in cards:
+		card_atk += inst.get_current_atk()
+		card_def += inst.get_current_def()
+	return {
+		"cards": cards,
+		"atk": int(r.get("enemy_atk", card_atk)),
+		"def": int(r.get("enemy_def", card_def)),
+	}
+
 func fight_rival(rival_idx: int, player_attacks: bool) -> Dictionary:
 	if rival_idx < 0 or rival_idx >= rivals.size():
 		return {"ok": false, "msg": "Rival tidak sah."}
@@ -821,16 +837,10 @@ func fight_rival(rival_idx: int, player_attacks: bool) -> Dictionary:
 
 	bp -= bp_cost
 
-	var e_lv: int = int(r["card_level"])
-	var enemy_cards := _build_temp_cards(r["card_ids"], e_lv)
-	var card_atk := 0
-	var card_def := 0
-	for inst in enemy_cards:
-		card_atk += inst.get_current_atk()
-		card_def += inst.get_current_def()
-	# Rival boleh menetapkan ATK/DEF efektif sendiri; jika tiada, guna jumlah kad.
-	var e_atk: int = int(r.get("enemy_atk", card_atk))
-	var e_def: int = int(r.get("enemy_def", card_def))
+	var duel := rival_duel_power(r)
+	var enemy_cards: Array[CardInstance] = duel["cards"]
+	var e_atk: int = int(duel["atk"])
+	var e_def: int = int(duel["def"])
 
 	var my_cards := get_deck_cards(player_attacks)
 	var res := BattleEngine.simulate_battle(
