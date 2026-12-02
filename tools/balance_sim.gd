@@ -1,0 +1,795 @@
+extends Node
+# Harness simulasi imbangan Quest.
+#
+# Menjalankan ribuan pertempuran berbenih bagi setiap stage Quest (pertempuran
+# biasa + boss) menggunakan dua profil deck:
+#   tipikal = kad pada level kandungan (enemy_card_level), 60% MP bebas ke ATK
+#   optimum = kad pada level maksimum, semua MP bebas ke ATK
+#
+# Deck dipilih secara optimum untuk kuasa + sinergi + nilai kemahiran dalam had
+# 5 kad dan had MP, jadi keputusan "mustahil" bermaksud mustahil walaupun pemain
+# memilih deck terbaik yang mampu dimiliki. Tiada data imbangan diubah.
+#
+# Guna: godot --headless --path . res://tools/balance_sim.tscn -- --runs=1000
+# Keluar: laporan teks di stdout + exit code 0.
+
+const RUNS_DEFAULT := 1000
+const MAX_DECK := 5
+const BASE_SEED := 20261201
+const MP_ATK_SHARE_TYPICAL := 0.6
+const MAX_CAP_PROBE := 150
+# Profil deck yang disimulasikan. SUBOPTIMUM = kad realistik yang sama seperti
+# tipikal, tetapi deck dipilih daripada beberapa calon tamak (satu per faksi)
+# mengikut padanan faksi - mewakili pemain yang membaca faksi tetapi bukan
+# pengoptimum penuh.
+const PROFILES := ["tipikal", "suboptimum", "optimum"]
+
+# Laluan ekonomi MP yang sedang diuji. Lalai = nilai sebenar dalam GameManager
+# (+6 MP bebas setiap level, +2 MP clear pertama). Boleh di override melalui
+# --mp-level=N dan --mp-clear=N untuk kajian kalibrasi tanpa ubah kod permainan.
+const PROBE_RUNS := 200
+
+var templates: Dictionary = {}
+var mp_per_level := 6
+var mp_first_clear := 2
+# Nilai DEF gantian untuk kajian kalibrasi:
+# --boss-def=q_1_2:7600,q_2_1:15000  |  --enemy-def=q_4_2:52000
+# Tiada override ATK: Adventure sentiasa menyerang, dan BattleEngine mengira
+# base_enemy_power daripada enemy_def dalam mod itu, jadi ATK musuh tidak
+# mengubah win rate quest (disahkan 0 kesan pada 2-2/3-1/4-2/4-3).
+var boss_def_override: Dictionary = {}
+var enemy_def_override: Dictionary = {}
+# --verbose: cetak setiap kad dalam kolam (ATK/kos/faksi) untuk siasatan sebab
+# sesebuah deck dipilih. Tiada kesan pada keputusan simulasi.
+var verbose := false
+# Deck TIPIKAL/OPTIMUM mengejar kelebihan faksi (x1.15) lawan musuh, seperti
+# pemain yang membaca baris faksi pada skrin quest. DEF 1-2/1-3 dikalibrasi untuk
+# model ini. --faction-blind mematikan pencarian faksi (had bawah pembanding).
+var faction_aware := true
+# --quests=q_1_1,q_1_3 : hadkan larian kepada stage tertentu (kalibrasi pantas).
+# Ringkasan MP hanya dicetak apabila tiada penapis.
+var quest_filter: Array[String] = []
+# --check: mod semakan baseline TIPIKAL (lihat TIPIKAL_BASELINE).
+var check_mode := false
+var _check_failed := false
+# Deck SUBOPTIMUM: calon = isian tamak ATK/MP bebas faksi + satu deck berat
+# faksi per faksi; dipilih mengikut skor ATK + sinergi + EV kemahiran separa,
+# didarab pendarab faksi lawan musuh. Tiada carian DP seperti TIPIKAL.
+const SUBOPT_LABEL := "SUBOPT-FAKSI"
+# Kredit EV kemahiran dalam pemilihan deck SUBOPTIMUM: ramalan penuh terlalu murah
+# hati pada kad peringkat rendah berbanding keputusan enjin, jadi separuh sahaja.
+const SKILL_EV_WEIGHT := 0.5
+# --check: bandingkan 24 win rate TIPIKAL (12 stage x biasa/boss) dengan baseline
+# di bawah. Nilai dikalibrasi pada RUNS_DEFAULT larian dengan BASE_SEED; toleransi
+# CHECK_TOLERANCE mata peratus. Sebarang sisihan -> exit code 1 (gerbang imbangan).
+const CHECK_TOLERANCE := 0.5
+const TIPIKAL_BASELINE := {
+	"q_1_1": {"enemy": 87.3, "boss": 82.8},
+	"q_1_2": {"enemy": 86.8, "boss": 73.6},
+	"q_1_3": {"enemy": 86.6, "boss": 57.2},
+	"q_2_1": {"enemy": 85.8, "boss": 63.3},
+	"q_2_2": {"enemy": 88.3, "boss": 71.5},
+	"q_2_3": {"enemy": 83.2, "boss": 58.2},
+	"q_3_1": {"enemy": 83.7, "boss": 55.7},
+	"q_3_2": {"enemy": 89.0, "boss": 74.7},
+	"q_3_3": {"enemy": 84.9, "boss": 55.4},
+	"q_4_1": {"enemy": 83.4, "boss": 66.5},
+	"q_4_2": {"enemy": 87.5, "boss": 60.5},
+	"q_4_3": {"enemy": 82.5, "boss": 71.7},
+}
+var _battle_count := 0
+
+func _ready() -> void:
+	var runs := RUNS_DEFAULT
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--runs="):
+			runs = maxi(1, int(arg.substr("--runs=".length())))
+		elif arg.begins_with("--mp-level="):
+			mp_per_level = maxi(0, int(arg.substr("--mp-level=".length())))
+		elif arg.begins_with("--mp-clear="):
+			mp_first_clear = maxi(0, int(arg.substr("--mp-clear=".length())))
+		elif arg.begins_with("--boss-def="):
+			_parse_override(arg.substr("--boss-def=".length()), boss_def_override)
+		elif arg.begins_with("--enemy-def="):
+			_parse_override(arg.substr("--enemy-def=".length()), enemy_def_override)
+
+		elif arg == "--verbose":
+			verbose = true
+		elif arg == "--faction-blind":
+			faction_aware = false
+		elif arg.begins_with("--quests="):
+			for qid in arg.substr("--quests=".length()).split(",", false):
+				quest_filter.append(qid)
+		elif arg == "--check":
+			check_mode = true
+
+	templates = CardDatabase.build_templates()
+	var quests := QuestDatabase.get_quests()
+	var started := Time.get_ticks_msec()
+
+	print("=== DEADLY WARS - SIMULASI IMBANGAN QUEST ===")
+	print("Larian per senario: %d | Seed asas: %d | Pemain sentiasa menyerang (ATK Deck)" % [runs, BASE_SEED])
+	print("Ekonomi MP: +%d MP bebas/level, +%d MP clear pertama setiap stage" % [mp_per_level, mp_first_clear])
+	print("Profil TIPIKAL : kad yang boleh dihasilkan setakat stage ini, level kandungan, MP ATK = 20 + 60% MP bebas")
+	print("Profil SUBOPTIMUM: kolam kad tipikal, calon tamak ATK/MP + satu deck per faksi dipilih ikut padanan faksi")
+	print("Profil OPTIMUM : kad level maksimum, MP ATK = 20 + 100% MP bebas")
+	print("Deck: maksimum 5 kad, kos MP mesti muat; cara pemilihan berbeza mengikut profil di atas.")
+	print("Faksi: %s" % ("deck mengejar kelebihan faksi (lalai; padan dengan UI)" if faction_aware else "deck tidak mengejar faksi (--faction-blind; had bawah)"))
+	if check_mode:
+		print("--check: 24 angka TIPIKAL dibandingkan dengan baseline (+/-%.1f mata peratus); sisihan -> exit code 1" % CHECK_TOLERANCE)
+	print("")
+
+	var exp_total := 0
+	var rows: Array[Dictionary] = []
+	var selected: Array[Dictionary] = []
+	for idx in range(quests.size()):
+		var q: Dictionary = quests[idx]
+		if not quest_filter.is_empty() and not quest_filter.has(str(q["id"])):
+			exp_total += int(q["exp_gain"])
+			continue
+		selected.append(q)
+		var level := _player_level_after_exp(exp_total)
+		var free_mp := 3 + mp_per_level * (level - 1) + mp_first_clear * idx
+		var typical_cap := 20 + int(round(free_mp * MP_ATK_SHARE_TYPICAL))
+		var caps := {
+			"tipikal": typical_cap,
+			"suboptimum": typical_cap,
+			"optimum": 20 + free_mp,
+		}
+		print("--- %s  [%s]  Lv.%d pemain | MP bebas %d ---" % [
+			q["title"], q["id"], level, free_mp
+		])
+
+		for profile in PROFILES:
+			var pool := _make_pool(profile, idx, int(q.get("enemy_card_level", 1)), quests)
+			var cap: int = caps[profile]
+			var deck := _pick_deck_subopt(pool, cap, int(q["enemy_faction"]) if faction_aware else -1) if profile == "suboptimum" else _pick_deck(pool, cap, int(q["enemy_faction"]))
+			var deck_power := _deck_power(deck)
+			_print_pool(pool, deck, cap)
+			_print_deck_faction(deck, int(q["enemy_faction"]))
+			var profile_label: String = SUBOPT_LABEL if profile == "suboptimum" else profile.to_upper()
+			print("  %-13s %2d kad tersedia | deck %d kad / %2d MP | ATK %d | %s" % [
+				profile_label, pool.size(), deck.size(), _deck_cost(deck), deck_power, _deck_names(deck)
+			])
+			for event_key in ["enemy", "boss"]:
+				var scenario := "%s|%s|%s" % [q["id"], event_key, profile]
+				var res := _run_scenario(q, event_key, deck, runs, scenario)
+				rows.append({
+					"quest": q["id"],
+					"title": q["title"],
+					"event": event_key,
+					"profile": profile,
+					"level": level,
+					"cap": cap,
+					"deck_size": deck.size(),
+					"deck_cost": _deck_cost(deck),
+					"deck_power": deck_power,
+					"enemy_power": res["enemy_power"],
+					"win_rate": res["win_rate"],
+					"ratio": res["ratio"],
+					"verdict": _verdict(res["win_rate"]),
+				})
+				print("    %-5s %7d vs %7d kuasa | menang %5.1f%% | nisbah %.2f | %s" % [
+					event_key.to_upper(), res["player_power"], res["enemy_power"],
+					res["win_rate"] * 100.0, res["ratio"], _verdict(res["win_rate"])
+				])
+		exp_total += int(q["exp_gain"])
+		print("")
+
+	_print_summary(selected, rows)
+	if quest_filter.is_empty() and not check_mode:
+		_print_mp_requirement(quests, runs)
+	_print_determinism_check(selected, runs)
+	if check_mode:
+		_check_failed = not _check_baseline(rows, runs)
+
+	var elapsed := Time.get_ticks_msec() - started
+	print("")
+	print("Selesai: %d pertempuran, %d ms." % [_battle_count, elapsed])
+	get_tree().quit(1 if _check_failed else 0)
+
+func _parse_override(spec: String, out: Dictionary) -> void:
+	for pair in spec.split(",", false):
+		var kv := pair.split(":", false)
+		if kv.size() == 2:
+			out[kv[0]] = int(kv[1])
+
+# ---------------------------------------------------------------- progression
+
+func _player_level_after_exp(total_exp: int) -> int:
+	# Sama seperti GameManager.get_exp_to_next_player_level(): 40 + (lv-1)*25.
+	var lv := 1
+	var exp := total_exp
+	while exp >= 40 + (lv - 1) * 25:
+		exp -= 40 + (lv - 1) * 25
+		lv += 1
+	return lv
+
+func _level_for_cap(cap: int) -> int:
+	# atk_mp = 20 + 3 + 6*(lv-1) apabila semua MP bebas (tanpa bonus stage)
+	# diberi kepada ATK.
+	var free_mp := maxi(0, cap - 20)
+	if free_mp <= 3:
+		return 1
+	return 1 + int(ceil(float(free_mp - 3) / float(maxi(1, mp_per_level))))
+
+# --------------------------------------------------------------------- deck
+
+func _make_pool(profile: String, stage_idx: int, stage_level: int, quests: Array[Dictionary]) -> Array[CardInstance]:
+	# TIPIKAL: hanya kad yang realistik boleh diperoleh setakat stage ini (drop
+	# pool stage 1..kini, kad permulaan, gacha biasa) + rantai evolusi yang setara
+	# dengan bab semasa. OPTIMUM: semua kad tidak material pada level maksimum.
+	# TIPIKAL dan SUBOPTIMUM guna kolam kad yang sama (realistik); hanya cara
+	# deck dipilih berbeza. OPTIMUM guna semua kad pada level maksimum.
+	var allowed := {}
+	if profile != "optimum":
+		allowed = _tipikal_ids(stage_idx, quests)
+	var out: Array[CardInstance] = []
+	for card_id in templates.keys():
+		var t: CardData = templates[card_id]
+		if t.is_material:
+			continue
+		if profile != "optimum" and not allowed.has(str(card_id)):
+			continue
+		var lv := t.max_level if profile == "optimum" else clampi(stage_level, 1, t.max_level)
+		out.append(CardInstance.new("sim_" + str(card_id), str(card_id), lv, 0, 1, false))
+	return out
+
+func _tipikal_ids(stage_idx: int, quests: Array[Dictionary]) -> Dictionary:
+	var allowed := {}
+	for cid in ["arth_1", "jackal_1", "seraph_1", "goblin_1", "imp_1", "cherub_1"]:
+		if templates.has(cid):
+			allowed[cid] = true
+	for i in range(stage_idx + 1):
+		for cid in quests[i].get("drop_pool", []):
+			if templates.has(str(cid)):
+				allowed[str(cid)] = true
+	# Had tahap evolusi: bab 1 -> 2, bab 2 -> 3, bab 3+ -> 4.
+	var max_evo := mini(4, 1 + int(stage_idx / 3))
+	var changed := true
+	while changed:
+		changed = false
+		for cid in allowed.keys():
+			var t: CardData = templates[cid]
+			var next_id: String = t.evolves_to_id
+			if next_id == "" or allowed.has(next_id) or not templates.has(next_id):
+				continue
+			var nt: CardData = templates[next_id]
+			if nt.evolution_stage > max_evo:
+				continue
+			allowed[next_id] = true
+			changed = true
+	return allowed
+
+func _dbg(msg: String) -> void:
+	if verbose:
+		print(msg)
+
+func _print_deck_faction(deck: Array[CardInstance], enemy_faction: int) -> void:
+	if not verbose:
+		return
+	var dom := BattleEngine.get_dominant_faction(deck)
+	print("      faksi dominan deck %d vs musuh %d -> pendarab %.2f" % [
+		int(dom), enemy_faction, BattleEngine.get_faction_multiplier(dom, enemy_faction)
+	])
+
+func _print_pool(pool: Array[CardInstance], deck: Array[CardInstance], cap: int) -> void:
+	# Diagnostik (--verbose): kolam kad dan pilihan deck semasa, disusun ikut ATK menurun.
+	if not verbose:
+		return
+	var sorted := pool.duplicate()
+	sorted.sort_custom(func(a: CardInstance, b: CardInstance) -> bool:
+		return a.get_current_atk() > b.get_current_atk()
+	)
+	var picked := {}
+	for c in deck:
+		picked[c.uid] = true
+	print("      kolam (had %d MP, maks %d kad):" % [cap, MAX_DECK])
+	for c in sorted:
+		var t: CardData = c.get_template()
+		print("        %s ATK %5d | kos %2d | faksi %d | %s" % [
+			"*" if picked.has(c.uid) else " ", c.get_current_atk(), t.cost, int(t.faction), t.card_name
+		])
+
+func _fill_deck(ordered: Array[CardInstance], cap: int) -> Array[CardInstance]:
+	# Isi deck secara tamak ikut susunan diberi, selagi muat had MP dan 5 kad.
+	var deck: Array[CardInstance] = []
+	var spent := 0
+	for c in ordered:
+		if deck.size() >= MAX_DECK:
+			break
+		var cost: int = c.get_template().cost
+		if spent + cost <= cap:
+			deck.append(c)
+			spent += cost
+	return deck
+
+func _faction_heavy_deck(pool: Array[CardInstance], cap: int, faction: int) -> Array[CardInstance]:
+	# Kad faksi sasaran didahulukan supaya faksi itu dominan, kemudian kad lain;
+	# dalam setiap kumpulan ATK tertinggi didahulukan.
+	var ordered := pool.duplicate()
+	ordered.sort_custom(func(a: CardInstance, b: CardInstance) -> bool:
+		var a_own := int(a.get_template().faction) == faction
+		var b_own := int(b.get_template().faction) == faction
+		if a_own != b_own:
+			return a_own
+		return a.get_current_atk() > b.get_current_atk()
+	)
+	return _fill_deck(ordered, cap)
+
+func _pick_deck_subopt(pool: Array[CardInstance], cap: int, enemy_faction: int) -> Array[CardInstance]:
+	# Pemain yang membaca padanan faksi tetapi tidak melakukan carian DP: satu
+	# isian tamak ATK/MP bebas faksi + satu deck berat faksi per faksi, kemudian
+	# dipilih mengikut _subopt_score. enemy_faction < 0 (--faction-blind) mematikan
+	# bahagian faksi: had bawah.
+	var candidates: Array = [_atk_greedy(pool, cap)]
+	if enemy_faction >= 0:
+		for faction in [CardData.Faction.EARTH, CardData.Faction.HEAVEN, CardData.Faction.HELL]:
+			candidates.append(_faction_heavy_deck(pool, cap, int(faction)))
+	var best: Array[CardInstance] = []
+	var best_score := -1.0
+	for deck in candidates:
+		var score := _subopt_score(deck, enemy_faction)
+		_dbg("      calon skor %6.0f | ATK %5d | %s" % [score, _deck_power(deck), _deck_names(deck)])
+		if score > best_score + 0.001:
+			best_score = score
+			best = deck
+	return best
+
+func _atk_greedy(pool: Array[CardInstance], cap: int) -> Array[CardInstance]:
+	# Isian tamak ikut ATK per MP (tanpa menilai faksi atau kemahiran).
+	var ordered := pool.duplicate()
+	ordered.sort_custom(func(a: CardInstance, b: CardInstance) -> bool:
+		var ratio_a := float(a.get_current_atk()) / float(maxi(1, a.get_template().cost))
+		var ratio_b := float(b.get_current_atk()) / float(maxi(1, b.get_template().cost))
+		if not is_equal_approx(ratio_a, ratio_b):
+			return ratio_a > ratio_b
+		return a.get_current_atk() > b.get_current_atk()
+	)
+	return _fill_deck(ordered, cap)
+
+func _subopt_score(deck: Array[CardInstance], enemy_faction: int) -> float:
+	# Skor deck SUBOPTIMUM: ATK + sinergi 3/5 kad + EV kemahiran separa (ramalan
+	# penuh terlalu murah hati pada kad peringkat rendah), didarab pendarab faksi
+	# sebenar lawan musuh stage ini.
+	if deck.is_empty():
+		return -1.0
+	var counts := {0: 0, 1: 0, 2: 0}
+	for c in deck:
+		var f: int = int(c.get_template().faction)
+		if counts.has(f):
+			counts[f] += 1
+	var dom := 0
+	var max_c := -1
+	for f in counts.keys():
+		if int(counts[f]) > max_c:
+			max_c = int(counts[f])
+			dom = int(f)
+	var synergy := 0.0
+	if max_c >= 5:
+		synergy = 0.20
+	elif max_c >= 3:
+		synergy = 0.10
+	var base := float(_deck_power(deck)) * (1.0 + synergy)
+	var skill_ev := 0.0
+	for c in deck:
+		var t := c.get_template()
+		var pwr := c.get_effective_skill_power()
+		var proc := float(t.skill_proc_rate)
+		match int(t.skill_type):
+			CardData.SkillType.BOOST_ALL_ATK, CardData.SkillType.DIRECT_STRIKE:
+				skill_ev += float(c.get_current_atk()) * pwr * proc
+			CardData.SkillType.BOOST_FACTION_ATK:
+				if int(t.faction) == dom:
+					skill_ev += base * pwr * proc
+	var mult := 1.0
+	if enemy_faction >= 0:
+		mult = BattleEngine.get_faction_multiplier(BattleEngine.get_dominant_faction(deck), enemy_faction)
+	return (base + skill_ev * SKILL_EV_WEIGHT) * mult
+
+func _pick_deck(pool: Array[CardInstance], cap: int, enemy_faction: int) -> Array[CardInstance]:
+	# Calon: deck skor-maksimum bebas faksi + deck mono-faksi, kemudian dipilih
+	# mengikut anggaran kuasa efektif (kuasa + sinergi + EV kemahiran) yang turut
+	# didarab pendarab faksi sebenar lawan musuh stage ini (x0.90 / x1.00 / x1.15).
+	var candidates: Array = []
+	for faction in [-1, CardData.Faction.EARTH, CardData.Faction.HEAVEN, CardData.Faction.HELL]:
+		candidates.append(_max_score_deck(pool, cap, faction))
+		# Pendarab faksi dikenakan pada jumlah kuasa, jadi deck campuran yang memihak
+		# kepada faksi berkelebihan (x1.15) boleh mengalahkan deck kuasa lebih tinggi
+		# yang neutral atau rugi. Dilangkau apabila --faction-blind.
+		if faction_aware and faction >= 0 and BattleEngine.get_faction_multiplier(faction, enemy_faction) > 1.0:
+			candidates.append(_faction_heavy_deck(pool, cap, faction))
+
+	var best: Array[CardInstance] = []
+	var best_score := -1.0
+	for candidate in candidates:
+		var mult := 1.0
+		if faction_aware:
+			mult = BattleEngine.get_faction_multiplier(BattleEngine.get_dominant_faction(candidate), enemy_faction)
+		var score := _deck_expected_power(candidate) * mult
+		_dbg("      calon x%.2f skor %6.0f | ATK %5d | %s" % [
+			mult, score, _deck_power(candidate), _deck_names(candidate)
+		])
+		if score > best_score + 0.001:
+			best_score = score
+			best = candidate
+	return best
+
+func _card_value(c: CardInstance, team_faction: int) -> float:
+	# Nilai kasar satu kad untuk pemilihan deck: ATK + EV kemahiran menyerang.
+	# Anggaran sengaja mudah: keuntungan boost dikira sebagai peratusan ATK kad.
+	var t := c.get_template()
+	var atk := float(c.get_current_atk())
+	var pwr := c.get_effective_skill_power()
+	var proc := float(t.skill_proc_rate)
+	var v := atk
+	match int(t.skill_type):
+		CardData.SkillType.BOOST_ALL_ATK, CardData.SkillType.DIRECT_STRIKE:
+			v += atk * pwr * proc
+		CardData.SkillType.BOOST_FACTION_ATK:
+			if team_faction < 0 or int(t.faction) == team_faction:
+				v += atk * pwr * proc
+	return v
+
+func _max_score_deck(pool: Array[CardInstance], cap: int, only_faction: int) -> Array[CardInstance]:
+	var items: Array[CardInstance] = []
+	for c in pool:
+		var t := c.get_template()
+		if t == null:
+			continue
+		if only_faction >= 0 and int(t.faction) != only_faction:
+			continue
+		if t.cost > cap:
+			continue
+		items.append(c)
+
+	# dp[k][c] = {score, deck}: skor terbaik guna tepat k kad dengan kos c.
+	var dp: Array = []
+	for k in range(MAX_DECK + 1):
+		var row: Array = []
+		for c in range(cap + 1):
+			row.append(null)
+		dp.append(row)
+	dp[0][0] = {"score": 0.0, "deck": []}
+
+	for item in items:
+		var t := item.get_template()
+		var cost: int = t.cost
+		var value := _card_value(item, only_faction)
+		for k in range(MAX_DECK, 0, -1):
+			for c in range(cap, cost - 1, -1):
+				var prev = dp[k - 1][c - cost]
+				if prev == null:
+					continue
+				var cand_score: float = float(prev["score"]) + value
+				if dp[k][c] == null or cand_score > float(dp[k][c]["score"]):
+					var next_deck: Array = prev["deck"].duplicate()
+					next_deck.append(item)
+					dp[k][c] = {"score": cand_score, "deck": next_deck}
+
+	var best: Array = []
+	var best_score := -1.0
+	for k in range(1, MAX_DECK + 1):
+		for c in range(cap + 1):
+			if dp[k][c] == null:
+				continue
+			if float(dp[k][c]["score"]) > best_score:
+				best_score = float(dp[k][c]["score"])
+				best = dp[k][c]["deck"]
+
+	var out: Array[CardInstance] = []
+	for c in best:
+		out.append(c)
+	return out
+
+func _deck_expected_power(deck: Array[CardInstance]) -> float:
+	# Cermin formula BattleEngine untuk serangan: kuasa asas + sinergi + EV skill.
+	var base := 0
+	var counts := {0: 0, 1: 0, 2: 0}
+	for c in deck:
+		base += c.get_current_atk()
+		var f: int = int(c.get_template().faction)
+		if counts.has(f):
+			counts[f] += 1
+	var dom := 0
+	var max_c := -1
+	for f in counts.keys():
+		if int(counts[f]) > max_c:
+			max_c = int(counts[f])
+			dom = int(f)
+	var synergy := 0.0
+	if max_c >= 5:
+		synergy = 0.20
+	elif max_c >= 3:
+		synergy = 0.10
+	var expected := float(base) * (1.0 + synergy)
+	for c in deck:
+		var t := c.get_template()
+		var gain := 0.0
+		var pwr := c.get_effective_skill_power()
+		var proc := float(t.skill_proc_rate)
+		match int(t.skill_type):
+			CardData.SkillType.BOOST_ALL_ATK, CardData.SkillType.DIRECT_STRIKE:
+				gain = float(c.get_current_atk()) * pwr * proc
+			CardData.SkillType.BOOST_FACTION_ATK:
+				if int(t.faction) == dom:
+					gain = float(base) * pwr * proc
+		expected += gain
+	return expected
+
+func _deck_power(deck: Array[CardInstance]) -> int:
+	var total := 0
+	for c in deck:
+		total += c.get_current_atk()
+	return total
+
+func _deck_cost(deck: Array[CardInstance]) -> int:
+	var total := 0
+	for c in deck:
+		total += c.get_template().cost
+	return total
+
+func _deck_names(deck: Array[CardInstance]) -> String:
+	var parts: Array[String] = []
+	for c in deck:
+		var t := c.get_template()
+		parts.append("%s Lv%d" % [t.card_name, c.level])
+	return ", ".join(parts)
+
+# ------------------------------------------------------------------- battles
+
+func _temp_cards(ids: Array, lv: int, prefix: String) -> Array[CardInstance]:
+	var out: Array[CardInstance] = []
+	var idx := 0
+	for card_id in ids:
+		var t: CardData = templates.get(str(card_id), null)
+		if t == null:
+			continue
+		out.append(CardInstance.new("%s_%d" % [prefix, idx], str(card_id), clampi(lv, 1, t.max_level), 0, 1, false))
+		idx += 1
+	return out
+
+func _run_scenario(q: Dictionary, event_key: String, deck: Array[CardInstance], runs: int, scenario: String) -> Dictionary:
+	var is_boss := event_key == "boss"
+	var enemy_name: String = q["boss_name"] if is_boss else q["enemy_name"]
+	var enemy_faction: int = q["boss_faction"] if is_boss else q["enemy_faction"]
+	var enemy_atk: int = int(q["boss_atk"]) if is_boss else int(q["enemy_atk"])
+	var enemy_def: int = int(q["boss_def"]) if is_boss else int(q["enemy_def"])
+	var def_override := boss_def_override if is_boss else enemy_def_override
+	if def_override.has(str(q["id"])):
+		enemy_def = int(def_override[str(q["id"])])
+
+	var enemy_ids: Array = q.get("boss_card_ids", []) if is_boss else q.get("enemy_card_ids", [])
+	var enemy_level: int = int(q.get("boss_card_level", 1)) if is_boss else int(q.get("enemy_card_level", 1))
+	var enemy_cards := _temp_cards(enemy_ids, enemy_level, "foe")
+
+	var base_seed := _scenario_seed(scenario)
+	var wins := 0
+	var ratio_sum := 0.0
+	for i in range(runs):
+		var res := BattleEngine.simulate_battle(
+			deck, true, enemy_name, enemy_faction, enemy_atk, enemy_def, enemy_cards,
+			null, base_seed + i
+		)
+		_battle_count += 1
+		if bool(res["victory"]):
+			wins += 1
+		var enemy_final: int = maxi(1, int(res["enemy_final"]))
+		ratio_sum += float(res["player_final"]) / float(enemy_final)
+
+	return {
+		"win_rate": float(wins) / float(runs),
+		"ratio": ratio_sum / float(runs),
+		"player_power": _deck_power(deck),
+		"enemy_power": enemy_def,  # Quest menyerang: kuasa musuh = DEF.
+	}
+
+func _scenario_seed(scenario: String) -> int:
+	# Seed stabil supaya laporan boleh diulang tepat.
+	return (BASE_SEED + absi(scenario.hash())) % 2000000000 + 1
+
+# -------------------------------------------------------------------- report
+
+func _verdict(rate: float) -> String:
+	if rate < 0.05:
+		return "MUSTAHIL"
+	if rate < 0.25:
+		return "SANGAT SUKAR"
+	if rate < 0.45:
+		return "SUKAR"
+	if rate <= 0.60:
+		return "SEIMBANG"
+	if rate <= 0.85:
+		return "MUDAH"
+	return "REMEH"
+
+func _find_row(rows: Array[Dictionary], quest_id: String, event_key: String, profile: String) -> Dictionary:
+	for r in rows:
+		if r["quest"] == quest_id and r["event"] == event_key and r["profile"] == profile:
+			return r
+	return {}
+
+func _rate(rows: Array[Dictionary], quest_id: String, event_key: String, profile: String) -> float:
+	var row := _find_row(rows, quest_id, event_key, profile)
+	if row.is_empty():
+		return -1.0
+	return float(row["win_rate"])
+
+func _print_summary(quests: Array[Dictionary], rows: Array[Dictionary]) -> void:
+	print("=== RINGKASAN ===")
+	var impossible: Array[String] = []
+	var impossible_even_optimal: Array[String] = []
+	var trivial: Array[String] = []
+	var stage_impossible: Array[String] = []
+	var stage_trivial: Array[String] = []
+
+	for q in quests:
+		var q_id: String = q["id"]
+		var stage_bad := true
+		var stage_easy := true
+		for event_key in ["enemy", "boss"]:
+			var label := "%s %s" % [q_id, event_key]
+			var typ := _rate(rows, q_id, event_key, "tipikal")
+			var opt := _rate(rows, q_id, event_key, "optimum")
+			if typ >= 0.05:
+				stage_bad = false
+			if typ < 0.05:
+				impossible.append("%s (tipikal %.1f%%, optimum %.1f%%)" % [label, typ * 100.0, opt * 100.0])
+				if opt < 0.05:
+					impossible_even_optimal.append("%s (optimum %.1f%%)" % [label, opt * 100.0])
+			if typ <= 0.95:
+				stage_easy = false
+			if typ > 0.95:
+				trivial.append("%s (%.1f%%)" % [label, typ * 100.0])
+		if stage_bad:
+			stage_impossible.append("%s %s" % [q_id, q["title"]])
+		if stage_easy:
+			stage_trivial.append("%s %s" % [q_id, q["title"]])
+
+	print("MUSTAHIL pada deck tipikal (menang <5%%): %d senario" % impossible.size())
+	for s in impossible:
+		print("  - " + s)
+	print("MUSTAHIL walaupun deck optimum terbaik (<5%%): %d senario" % impossible_even_optimal.size())
+	for s in impossible_even_optimal:
+		print("  - " + s)
+	print("REMEH pada deck tipikal (menang >95%%): %d senario" % trivial.size())
+	for s in trivial:
+		print("  - " + s)
+	print("")
+	print("Stage MUSTAHIL sepenuhnya (biasa & boss): %d" % stage_impossible.size())
+	for s in stage_impossible:
+		print("  - " + s)
+	print("Stage REMEH sepenuhnya (biasa & boss): %d" % stage_trivial.size())
+	for s in stage_trivial:
+		print("  - " + s)
+
+	var sub_trivial: Array[String] = []
+	var sub_impossible: Array[String] = []
+	for q in quests:
+		for event_key in ["enemy", "boss"]:
+			var sub_rate := _rate(rows, q["id"], event_key, "suboptimum")
+			if sub_rate > 0.95:
+				sub_trivial.append("%s %s (%.1f%%)" % [q["id"], event_key, sub_rate * 100.0])
+			elif sub_rate < 0.05:
+				sub_impossible.append("%s %s (%.1f%%)" % [q["id"], event_key, sub_rate * 100.0])
+	print("Deck SUBOPTIMUM (tamak ATK/MP) >95%% (remeh walaupun tanpa optimum): %d senario" % sub_trivial.size())
+	for s in sub_trivial:
+		print("  - " + s)
+	print("Deck SUBOPTIMUM (tamak ATK/MP) <5%% (mustahil walaupun tanpa optimum): %d senario" % sub_impossible.size())
+	for s in sub_impossible:
+		print("  - " + s)
+
+	print("")
+	print("JADUAL STAGE (win rate %): T = tipikal, S = suboptimum (tamak ATK/MP), O = optimum")
+	for q in quests:
+		var q_id: String = q["id"]
+		var boss_row := _find_row(rows, q_id, "boss", "optimum")
+		print("  %-6s Lv%-2d MP%-3d | biasa T%5.1f S%5.1f O%5.1f | boss T%5.1f S%5.1f O%5.1f | ratio ATK/BOSS %.2f" % [
+			q_id,
+			int(boss_row.get("level", 0)),
+			int(boss_row.get("cap", 0)),
+			_rate(rows, q_id, "enemy", "tipikal") * 100.0,
+			_rate(rows, q_id, "enemy", "suboptimum") * 100.0,
+			_rate(rows, q_id, "enemy", "optimum") * 100.0,
+			_rate(rows, q_id, "boss", "tipikal") * 100.0,
+			_rate(rows, q_id, "boss", "suboptimum") * 100.0,
+			_rate(rows, q_id, "boss", "optimum") * 100.0,
+			float(boss_row.get("deck_power", 0)) / float(maxi(1, int(boss_row.get("enemy_power", 1)))),
+		])
+	print("")
+
+func _print_mp_requirement(quests: Array[Dictionary], runs: int) -> void:
+	print("=== KEPERLUAN MP (deck OPTIMUM kad level maksimum, 5 kad) ===")
+	print("Carian binari pada had MP untuk mencapai 50% menang ke atas BOSS.")
+	var unlimited := _make_pool("optimum", quests.size() - 1, 1, quests)
+	for stage_idx in range(quests.size()):
+		var q: Dictionary = quests[stage_idx]
+		var q_id: String = q["id"]
+		var cap_low := 21
+		var cap_high := MAX_CAP_PROBE
+		var found := -1
+		# Uji had maksimum dahulu: jika masih gagal, stage mustahil tanpa had masa.
+		var max_deck := _pick_deck(unlimited, MAX_CAP_PROBE, int(q["enemy_faction"]))
+		var probe := _run_scenario(q, "boss", max_deck, PROBE_RUNS, "%s|boss|mpmax" % q_id)
+		if float(probe["win_rate"]) < 0.5:
+			print("  %-6s MUSTAHIL walaupun %d MP (5 kad terbaik: ATK %d vs %d, menang %.1f%%)" % [
+				q_id, MAX_CAP_PROBE, _deck_power(max_deck), int(probe["enemy_power"]),
+				float(probe["win_rate"]) * 100.0
+			])
+			continue
+		while cap_low < cap_high:
+			var mid := (cap_low + cap_high) / 2
+			var deck := _pick_deck(unlimited, mid, int(q["enemy_faction"]))
+			var res := _run_scenario(q, "boss", deck, PROBE_RUNS, "%s|boss|mp%d" % [q_id, mid])
+			if float(res["win_rate"]) >= 0.5:
+				cap_high = mid
+				found = mid
+			else:
+				cap_low = mid + 1
+		if found < 0:
+			found = cap_low
+		# MP sebenar pemain apabila tiba di stage ini (satu clear setiap stage sebelum).
+		var exp_total := 0
+		for prev in quests:
+			if prev["id"] == q_id:
+				break
+			exp_total += int(prev["exp_gain"])
+		var lv_now := _player_level_after_exp(exp_total)
+		var cap_now := 20 + 3 + mp_per_level * (lv_now - 1) + mp_first_clear * stage_idx
+		print("  %-6s perlu ~%3d MP (Lv.%2d) | tersedia %3d MP (Lv.%d pada stage ini) | jurang %+d MP" % [
+			q_id, found, _level_for_cap(found), cap_now, lv_now, cap_now - found
+		])
+	print("")
+
+func _check_baseline(rows: Array[Dictionary], runs: int) -> bool:
+	# Bandingkan 24 win rate TIPIKAL dengan TIPIKAL_BASELINE (12 stage x biasa/boss).
+	# Kembalikan true jika semua dalam CHECK_TOLERANCE; stage baharu tanpa baseline
+	# dikira gagal supaya baseline mesti dikemas kini secara sedar.
+	print("")
+	print("=== SEMAKAN BASELINE TIPIKAL ===")
+	if runs != RUNS_DEFAULT:
+		print("  AMARAN: baseline dikalibrasi pada %d larian; larian semasa %d - angka akan berbeza." % [RUNS_DEFAULT, runs])
+	var seen := {}
+	var checked := 0
+	var failures := 0
+	for row in rows:
+		if str(row["profile"]) != "tipikal":
+			continue
+		var qid: String = str(row["quest"])
+		var event_key: String = str(row["event"])
+		seen["%s|%s" % [qid, event_key]] = true
+		var actual := float(row["win_rate"]) * 100.0
+		if not TIPIKAL_BASELINE.has(qid):
+			print("  BARU   %-6s %-5s kini %5.1f%% | tiada baseline untuk stage ini" % [qid, event_key, actual])
+			failures += 1
+			continue
+		var base := float(TIPIKAL_BASELINE[qid][event_key])
+		var delta := actual - base
+		var ok := absf(delta) <= CHECK_TOLERANCE
+		checked += 1
+		if not ok:
+			failures += 1
+		print("  %-6s %-6s %-5s asas %5.1f%% | kini %5.1f%% | delta %+5.1f" % [
+			"LULUS" if ok else "SISIH", qid, event_key, base, actual, delta
+		])
+	var skipped: Array[String] = []
+	for qid in TIPIKAL_BASELINE.keys():
+		for event_key in TIPIKAL_BASELINE[qid].keys():
+			if not seen.has("%s|%s" % [qid, event_key]):
+				skipped.append("%s/%s" % [qid, event_key])
+	if not skipped.is_empty():
+		print("  LANGKAU: %d angka tidak dijalankan (%s)" % [skipped.size(), ", ".join(skipped)])
+	print("  Angka disemak: %d | sisihan: %d | toleransi +/-%.1f mata" % [checked, failures, CHECK_TOLERANCE])
+	print("  Keputusan baseline: %s" % ("LULUS" if failures == 0 else "GAGAL"))
+	return failures == 0
+
+func _print_determinism_check(quests: Array[Dictionary], runs: int) -> void:
+	# Ulang senario yang sama dua kali: kiraan kemenangan mesti sama.
+	var q: Dictionary = quests[0]
+	var pool := _make_pool("tipikal", 0, int(q.get("enemy_card_level", 1)), quests)
+	var deck := _pick_deck(pool, 22, int(q["enemy_faction"]))
+	var n := mini(runs, 200)
+	var a := _run_scenario(q, "boss", deck, n, "determinism")
+	var b := _run_scenario(q, "boss", deck, n, "determinism")
+	var deterministic := is_equal_approx(float(a["win_rate"]), float(b["win_rate"]))
+	print("Semakan determinisme (seed sama diulang): %s" % ("LULUS" if deterministic else "GAGAL"))
