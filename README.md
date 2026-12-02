@@ -50,6 +50,8 @@ Guna laluan penuh jika Godot tiada dalam `PATH`, contohnya `"C:\Godot\Godot_v4.7
 | `--quests=q_1_1,q_4_3` | Hadkan simulasi kepada stage yang disenaraikan sahaja, untuk kalibrasi pantas. |
 | `--verbose` | Cetak setiap kad dalam kolam (ATK, kos MP, faksi) bagi menerangkan sebab sesuatu deck dipilih. |
 | `--faction-blind` | Matikan pengejaran kelebihan faksi semasa memilih deck; mewakili had bawah pemain yang mengabaikan faksi. |
+| `--mp-level=N` | Ganti MP bebas yang diberi setiap level up (lalai 6) untuk kajian ekonomi MP, tanpa mengubah kod permainan. |
+| `--mp-clear=N` | Ganti bonus MP clear pertama setiap stage (lalai 2) untuk kajian ekonomi MP yang sama. |
 | `--boss-def=<stage>:<nilai>` | Ganti DEF bos bagi stage tertentu tanpa mengubah kod, cth. `--boss-def=q_1_3:85000`. |
 | `--enemy-def=<stage>:<nilai>` | Ganti DEF musuh biasa bagi stage tertentu, cth. `--enemy-def=q_4_2:44000`. |
 | `--check` | Gerbang regresi: bandingkan 24 win rate TIPIKAL (12 stage × biasa/boss) dengan baseline terbina. |
