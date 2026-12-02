@@ -61,7 +61,9 @@ const SUBOPT_LABEL := "SUBOPT-FAKSI"
 const SKILL_EV_WEIGHT := 0.5
 # --check: bandingkan 24 win rate TIPIKAL (12 stage x biasa/boss) dengan baseline
 # di bawah. Nilai dikalibrasi pada RUNS_DEFAULT larian dengan BASE_SEED; toleransi
-# CHECK_TOLERANCE mata peratus. Sebarang sisihan -> exit code 1 (gerbang imbangan).
+# CHECK_TOLERANCE mata peratus. Mod ini menuntut liputan penuh: stage yang dilangkau
+# oleh --quests juga mengakibatkan kegagalan, kerana larian separa tidak boleh
+# membuktikan tiada regresi. Sebarang sisihan atau angka tertinggal -> exit code 1.
 const CHECK_TOLERANCE := 0.5
 const TIPIKAL_BASELINE := {
 	"q_1_1": {"enemy": 87.3, "boss": 82.8},
@@ -773,15 +775,21 @@ func _check_baseline(rows: Array[Dictionary], runs: int) -> bool:
 			"LULUS" if ok else "SISIH", qid, event_key, base, actual, delta
 		])
 	var skipped: Array[String] = []
+	var expected := 0
 	for qid in TIPIKAL_BASELINE.keys():
 		for event_key in TIPIKAL_BASELINE[qid].keys():
+			expected += 1
 			if not seen.has("%s|%s" % [qid, event_key]):
 				skipped.append("%s/%s" % [qid, event_key])
 	if not skipped.is_empty():
 		print("  LANGKAU: %d angka tidak dijalankan (%s)" % [skipped.size(), ", ".join(skipped)])
-	print("  Angka disemak: %d | sisihan: %d | toleransi +/-%.1f mata" % [checked, failures, CHECK_TOLERANCE])
-	print("  Keputusan baseline: %s" % ("LULUS" if failures == 0 else "GAGAL"))
-	return failures == 0
+		print("  GAGAL  : --check menuntut kesemua %d angka baseline; jalankan tanpa --quests." % expected)
+	print("  Angka disemak: %d/%d | sisihan: %d | langkau: %d | toleransi +/-%.1f mata" % [
+		checked, expected, failures, skipped.size(), CHECK_TOLERANCE
+	])
+	var passed := failures == 0 and skipped.is_empty()
+	print("  Keputusan baseline: %s" % ("LULUS" if passed else "GAGAL"))
+	return passed
 
 func _print_determinism_check(quests: Array[Dictionary], runs: int) -> void:
 	# Ulang senario yang sama dua kali: kiraan kemenangan mesti sama.
