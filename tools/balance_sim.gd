@@ -234,7 +234,7 @@ func _ready() -> void:
 	_print_summary(selected, rows)
 	var mp_shortfalls := 0
 	if quest_filter.is_empty():
-		mp_shortfalls = _print_mp_requirement(quests, runs)
+		mp_shortfalls = _print_mp_requirement(quests)
 	var deterministic := _print_determinism_check(selected, runs)
 	if check_mode:
 		_check_failed = (not _check_baseline(rows, runs)) or mp_shortfalls > 0 or not deterministic
@@ -634,18 +634,8 @@ func _pick_deck_def(pool: Array[CardInstance], cap: int, enemy_faction: int) -> 
 				return a.get_current_def() > b.get_current_def()
 			return a.uid < b.uid
 		)
-		var deck: Array[CardInstance] = []
-		var used := 0
-		for c in cards:
-			if deck.size() >= MAX_DECK:
-				break
-			var cost: int = c.get_template().cost
-			if used + cost <= cap:
-				deck.append(c)
-				used += cost
-		var score := 0.0
-		for c in deck:
-			score += float(c.get_current_def())
+		var deck := _fill_deck(cards, cap)
+		var score := float(_deck_def_power(deck))
 		if faction_aware:
 			score *= BattleEngine.get_faction_multiplier(BattleEngine.get_dominant_faction(deck), enemy_faction)
 		if score > best_score:
@@ -855,7 +845,7 @@ func _print_summary(quests: Array[Dictionary], rows: Array[Dictionary]) -> void:
 		])
 	print("")
 
-func _print_mp_requirement(quests: Array[Dictionary], runs: int) -> int:
+func _print_mp_requirement(quests: Array[Dictionary]) -> int:
 	# Kembalikan bilangan stage dengan jurang MP positif (atau mustahil walaupun
 	# pada had MP maksimum): progression yang tidak mampu dibiayai mesti gagal gate.
 	print("=== KEPERLUAN MP (deck OPTIMUM kad level maksimum, 5 kad) ===")
@@ -935,10 +925,9 @@ func _check_baseline(rows: Array[Dictionary], runs: int) -> bool:
 		var in_band := actual >= band_min and actual <= band_max
 		if not in_band:
 			band_failures += 1
-		var near_edge := in_band and (actual - band_min <= BAND_MARGIN or band_max - actual <= BAND_MARGIN)
-		if near_edge:
+		var band_state := _band_state(actual, band_min, band_max)
+		if band_state == "HAMPIR":
 			band_warnings += 1
-		var band_state := "LUAR" if not in_band else ("HAMPIR" if near_edge else "ok")
 		var band_text := "%.0f-%.0f %s" % [band_min, band_max, band_state]
 		if not TIPIKAL_BASELINE.has(qid):
 			print("  BARU   %-6s %-5s kini %5.1f%% | jalur %s | tiada baseline untuk stage ini" % [
@@ -966,15 +955,14 @@ func _check_baseline(rows: Array[Dictionary], runs: int) -> bool:
 		if str(row["profile"]) != "suboptimum":
 			continue
 		var s_actual := float(row["win_rate"]) * 100.0
-		var s_ok := s_actual >= BAND_SUBOPT_MIN and s_actual <= BAND_SUBOPT_MAX
-		var s_near := s_ok and (s_actual - BAND_SUBOPT_MIN <= BAND_MARGIN or BAND_SUBOPT_MAX - s_actual <= BAND_MARGIN)
-		if not s_ok:
+		var s_state := _band_state(s_actual, BAND_SUBOPT_MIN, BAND_SUBOPT_MAX)
+		if s_state == "LUAR":
 			subopt_failures += 1
-		if s_near:
+		if s_state == "HAMPIR":
 			band_warnings += 1
 		print("  %-6s %-6s %-5s kini %5.1f%% | jalur %.0f-%.0f %s" % [
-			"LULUS" if s_ok else "SISIH", str(row["quest"]), str(row["event"]), s_actual,
-			BAND_SUBOPT_MIN, BAND_SUBOPT_MAX, "LUAR" if not s_ok else ("HAMPIR" if s_near else "ok")
+			"SISIH" if s_state == "LUAR" else "LULUS", str(row["quest"]), str(row["event"]), s_actual,
+			BAND_SUBOPT_MIN, BAND_SUBOPT_MAX, s_state
 		])
 		subopt_rows.append(row)
 	var total := checked + skipped.size()
@@ -995,6 +983,14 @@ func _check_baseline(rows: Array[Dictionary], runs: int) -> bool:
 	var passed := failures == 0 and band_failures == 0 and subopt_failures == 0 and skipped.is_empty()
 	print("  Keputusan baseline: %s" % ("LULUS" if passed else "GAGAL"))
 	return passed
+
+func _band_state(value: float, band_min: float, band_max: float) -> String:
+	# Satu tempat menentukan status jalur: LUAR (gagal), HAMPIR (amaran) atau ok.
+	if value < band_min or value > band_max:
+		return "LUAR"
+	if value - band_min <= BAND_MARGIN or band_max - value <= BAND_MARGIN:
+		return "HAMPIR"
+	return "ok"
 
 func _print_baseline_block(rows: Array[Dictionary], runs: int) -> void:
 	# Cetak blok sedia tampal daripada larian semasa supaya baseline tidak perlu
