@@ -206,14 +206,31 @@ static func simulate_battle(
 				et.card_name, et.skill_name, enemy_gain
 			])
 
-	var mult := get_faction_multiplier(dom_faction, enemy_faction) if is_player_attacking else get_faction_multiplier(enemy_faction, dom_faction)
-	if mult > 1.0:
-		logs.append("[color=lime]ADVANTAGE! (%s > %s) Darab x1.15![/color]" % [_fac_name(dom_faction), _fac_name(enemy_faction)])
-	elif mult < 1.0:
-		logs.append("[color=salmon]DISADVANTAGE! (%s vs %s) Darab x0.90.[/color]" % [_fac_name(dom_faction), _fac_name(enemy_faction)])
+	var player_mult := 1.0
+	var enemy_mult := 1.0
+	if is_player_attacking:
+		player_mult = get_faction_multiplier(dom_faction, enemy_faction)
+		if player_mult > 1.0:
+			logs.append("[color=lime]ADVANTAGE! (%s > %s) Kuasa anda didarab x%.2f![/color]" % [
+				_fac_name(dom_faction), _fac_name(enemy_faction), player_mult
+			])
+		elif player_mult < 1.0:
+			logs.append("[color=salmon]DISADVANTAGE! (%s vs %s) Kuasa anda didarab x%.2f.[/color]" % [
+				_fac_name(dom_faction), _fac_name(enemy_faction), player_mult
+			])
+	else:
+		enemy_mult = get_faction_multiplier(enemy_faction, dom_faction)
+		if enemy_mult > 1.0:
+			logs.append("[color=salmon]MUSUH UNTUNG! (%s > %s) Kuasa musuh didarab x%.2f![/color]" % [
+				_fac_name(enemy_faction), _fac_name(dom_faction), enemy_mult
+			])
+		elif enemy_mult < 1.0:
+			logs.append("[color=lime]MUSUH RUGI! (%s vs %s) Kuasa musuh didarab x%.2f.[/color]" % [
+				_fac_name(enemy_faction), _fac_name(dom_faction), enemy_mult
+			])
 
-	var player_final := int(round((base_player_power + synergy_bonus + skill_bonus_player) * mult))
-	var enemy_final := maxi(100, base_enemy_power + enemy_skill_bonus - enemy_debuff)
+	var player_final := int(round((base_player_power + synergy_bonus + skill_bonus_player) * player_mult))
+	var enemy_final := maxi(100, int(round((base_enemy_power + enemy_skill_bonus - enemy_debuff) * enemy_mult)))
 	player_final = maxi(100, player_final - player_debuff)
 
 	player_final = int(round(player_final * battle_rng.randf_range(0.96, 1.04)))
