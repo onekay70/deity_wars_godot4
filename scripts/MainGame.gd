@@ -479,10 +479,23 @@ func _refresh_quest_tab() -> void:
 	if art.texture == null or art.texture.resource_path != art_path:
 		art.texture = load(art_path) as Texture2D
 	%LblMission.text = q["title"]
-	lbl_quest_info.text = "Kos Tenaga: [color=cyan]-%d AP[/color]   |   Ganjaran: [color=lime]+%d EXP[/color], [color=gold]%d~%d Gil[/color], +%d FP\nBoss Stage: [b]%s[/b] (%s | DEF %d)   |   Kuasa ATK Deck Anda: [color=lime][b]%d[/b][/color]%s\nGanjaran run ini: [color=gold]%s[/color]" % [
+	# Faksi musuh kad biasa (faksi bos sudah tertera pada baris Boss Stage di atas).
+	var enemy_faction := int(q["enemy_faction"])
+	var faction_line := "\nFaksi Musuh: [b]%s[/b] (kad biasa)" % CardData.faction_name(enemy_faction)
+	var deck_cards := GameManager.get_deck_cards(true)
+	if not deck_cards.is_empty():
+		var deck_dom := BattleEngine.get_dominant_faction(deck_cards)
+		var mult := BattleEngine.get_faction_multiplier(deck_dom, enemy_faction)
+		var tag := "[color=gray]NEUTRAL x1.00[/color]"
+		if mult > 1.0:
+			tag = "[color=lime]UNTUNG x%.2f[/color]" % mult
+		elif mult < 1.0:
+			tag = "[color=red]RUGI x%.2f[/color]" % mult
+		faction_line += "   |   Deck anda: [b]%s[/b] %s" % [CardData.faction_name(deck_dom), tag]
+	lbl_quest_info.text = "Kos Tenaga: [color=cyan]-%d AP[/color]   |   Ganjaran: [color=lime]+%d EXP[/color], [color=gold]%d~%d Gil[/color], +%d FP\nBoss Stage: [b]%s[/b] (%s | DEF %d)   |   Kuasa ATK Deck Anda: [color=lime][b]%d[/b][/color]%s\nGanjaran run ini: [color=gold]%s[/color]%s" % [
 		q["ap_cost"], q["exp_gain"], q["gil_min"], q["gil_max"], q.get("friend_pts_gain", 15),
-		q["boss_name"], _faction_name(q["boss_faction"]), q["boss_def"], GameManager.get_deck_total_power(true), cleared_tag,
-		reward_status
+		q["boss_name"], CardData.faction_name(q["boss_faction"]), q["boss_def"], GameManager.get_deck_total_power(true), cleared_tag,
+		reward_status, faction_line
 	]
 
 	bar_quest_prgs.value = prgs

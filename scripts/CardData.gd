@@ -25,3 +25,22 @@ enum SkillType { BOOST_FACTION_ATK, BOOST_FACTION_DEF, BOOST_ALL_ATK, DEBUFF_FOE
 @export var evolves_to_id: String = ""
 @export var evolution_stage: int = 1
 @export var max_evolution_stage: int = 4
+
+static func faction_name(f: Faction) -> String:
+	match f:
+		Faction.EARTH: return "Earth"
+		Faction.HEAVEN: return "Heaven"
+		Faction.HELL: return "Hell"
+		Faction.MATERIAL: return "Material"
+	return "Unknown"
+
+static func rarity_name(r: Rarity) -> String:
+	match r:
+		Rarity.N: return "N"
+		Rarity.R: return "R"
+		Rarity.R_PLUS: return "R+"
+		Rarity.RR: return "RR"
+		Rarity.SR: return "SR"
+		Rarity.SSR: return "SSR"
+		Rarity.LR: return "LR"
+	return "N"
