@@ -55,6 +55,8 @@ var check_mode := false
 var print_baseline := false
 # --defense: laporan tambahan pertempuran DEF (pemain bertahan). Belum digerbang.
 var defense_mode := false
+# --arena: laporan duel Arena (serang + bertahan) lwn semua rival. Belum digerbang.
+var arena_mode := false
 # --def-share: bahagian MP bebas yang diperuntukkan kepada deck DEF dalam laporan
 # pertahanan. Lalai 0.4 = baki selepas 60% ke ATK; 1.0 = pemain khusus pertahanan.
 var def_share := 1.0 - MP_ATK_SHARE_TYPICAL
@@ -130,6 +132,8 @@ func _ready() -> void:
 			print_baseline = true
 		elif arg == "--defense":
 			defense_mode = true
+		elif arg == "--arena":
+			arena_mode = true
 		elif arg.begins_with("--def-share="):
 			def_share = clampf(float(arg.substr("--def-share=".length())), 0.0, 1.0)
 
@@ -223,6 +227,9 @@ func _ready() -> void:
 
 		exp_total += int(q["exp_gain"])
 		print("")
+
+	if arena_mode and quest_filter.is_empty():
+		_report_arena(quests, runs)
 
 	_print_summary(selected, rows)
 	var mp_shortfalls := 0
@@ -713,6 +720,57 @@ func _rate(rows: Array[Dictionary], quest_id: String, event_key: String, profile
 	if row.is_empty():
 		return -1.0
 	return float(row["win_rate"])
+
+func _report_arena(quests: Array[Dictionary], runs: int) -> void:
+	# Duel Arena: pemain boleh menyerang (ATK) atau bertahan (DEF). Model
+	# padanan tahap: pemain diandaikan pada level kad rival, dengan MP dan
+	# kad realistik setakat stage yang card level-nya sudah dilalui. Ini menguji
+	# duel yang benar-benar dihadapi pemain, bukan pemain akhir permainan lwn
+	# rival awal.
+	var rivals := RivalDatabase.get_rivals()
+	print("=== ARENA (pemain dipadankan pada level kad rival) ===")
+	for r in rivals:
+		var level: int = int(r["card_level"])
+		var faction: int = int(r["faction"])
+		var cleared := 0
+		for q in quests:
+			if int(q.get("enemy_card_level", 1)) <= level:
+				cleared += 1
+		var free_mp := 3 + mp_per_level * (level - 1) + mp_first_clear * cleared
+		var atk_cap := 20 + int(round(free_mp * MP_ATK_SHARE_TYPICAL))
+		var def_cap := 20 + (free_mp - int(round(free_mp * MP_ATK_SHARE_TYPICAL)))
+		var foe := _temp_cards(r["card_ids"], level, "rival")
+		var e_atk := 0
+		var e_def := 0
+		for c in foe:
+			e_atk += c.get_current_atk()
+			e_def += c.get_current_def()
+		var pseudo := {
+			"id": r["id"],
+			"enemy_name": r["name"],
+			"enemy_faction": faction,
+			"enemy_atk": e_atk,
+			"enemy_def": e_def,
+			"enemy_card_ids": r["card_ids"],
+			"enemy_card_level": level,
+		}
+		var pool := _make_pool("tipikal", quests.size() - 1, level, quests)
+		var atk_deck := _pick_deck(pool, atk_cap, faction)
+		var def_deck := _pick_deck_def(pool, def_cap, faction)
+		var atk_res := _run_scenario(pseudo, "enemy", atk_deck, runs, "arena|%s|atk" % r["id"], true)
+		var def_res := _run_scenario(pseudo, "enemy", def_deck, runs, "arena|%s|def" % r["id"], false)
+		print("  %-8s Lv.%2d %s | MP bebas %d (ATK %d / DEF %d)" % [
+			r["id"], level, r["name"], free_mp, atk_cap, def_cap
+		])
+		print("    SERANG   ATK %6d lwn DEF %6d | menang %5.1f%% | %s" % [
+			atk_res["player_power"], atk_res["enemy_power"],
+			atk_res["win_rate"] * 100.0, _verdict(atk_res["win_rate"])
+		])
+		print("    BERTAHAN DEF %6d lwn ATK %6d | menang %5.1f%% | %s" % [
+			def_res["player_power"], def_res["enemy_power"],
+			def_res["win_rate"] * 100.0, _verdict(def_res["win_rate"])
+		])
+	print("")
 
 func _print_summary(quests: Array[Dictionary], rows: Array[Dictionary]) -> void:
 	print("=== RINGKASAN ===")

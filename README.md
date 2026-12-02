@@ -58,6 +58,7 @@ Guna laluan penuh jika Godot tiada dalam `PATH`, contohnya `"C:\Godot\Godot_v4.7
 | `--print-baseline` | Cetak blok `TIPIKAL_BASELINE` siap tampal daripada larian semasa, untuk mengemas kini baseline selepas retune DEF. |
 | `--defense` | Laporan tambahan pertempuran pertahanan (deck DEF lawan serangan musuh). Laporan sahaja — belum digerbang oleh `--check`. |
 | `--def-share=<0-1>` | Bahagian MP bebas yang diberi kepada deck DEF dalam laporan `--defense` (lalai 0.4, iaitu baki selepas bahagian ATK; 1.0 = pemain khusus pertahanan). |
+| `--arena` | Laporan duel Arena lwn semua rival dalam `RivalDatabase`, untuk laluan menyerang dan bertahan. Laporan sahaja — belum digerbang. |
 
 Override DEF boleh diberi berbilang sekali gus dengan memisahkan pasangan menggunakan koma, cth. `--boss-def=q_1_2:7600,q_2_1:15000`.
 
