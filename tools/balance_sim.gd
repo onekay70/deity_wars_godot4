@@ -221,11 +221,12 @@ func _ready() -> void:
 		print("")
 
 	_print_summary(selected, rows)
-	if quest_filter.is_empty() and not check_mode:
-		_print_mp_requirement(quests, runs)
+	var mp_shortfalls := 0
+	if quest_filter.is_empty():
+		mp_shortfalls = _print_mp_requirement(quests, runs)
 	_print_determinism_check(selected, runs)
 	if check_mode:
-		_check_failed = not _check_baseline(rows, runs)
+		_check_failed = (not _check_baseline(rows, runs)) or mp_shortfalls > 0
 	if print_baseline:
 		_print_baseline_block(rows, runs)
 
@@ -788,9 +789,12 @@ func _print_summary(quests: Array[Dictionary], rows: Array[Dictionary]) -> void:
 		])
 	print("")
 
-func _print_mp_requirement(quests: Array[Dictionary], runs: int) -> void:
+func _print_mp_requirement(quests: Array[Dictionary], runs: int) -> int:
+	# Kembalikan bilangan stage dengan jurang MP positif (atau mustahil walaupun
+	# pada had MP maksimum): progression yang tidak mampu dibiayai mesti gagal gate.
 	print("=== KEPERLUAN MP (deck OPTIMUM kad level maksimum, 5 kad) ===")
 	print("Carian binari pada had MP untuk mencapai 50% menang ke atas BOSS.")
+	var shortfalls := 0
 	var unlimited := _make_pool("optimum", quests.size() - 1, 1, quests)
 	for stage_idx in range(quests.size()):
 		var q: Dictionary = quests[stage_idx]
@@ -806,6 +810,7 @@ func _print_mp_requirement(quests: Array[Dictionary], runs: int) -> void:
 				q_id, MAX_CAP_PROBE, _deck_power(max_deck), int(probe["enemy_power"]),
 				float(probe["win_rate"]) * 100.0
 			])
+			shortfalls += 1
 			continue
 		while cap_low < cap_high:
 			var mid := (cap_low + cap_high) / 2
@@ -826,10 +831,17 @@ func _print_mp_requirement(quests: Array[Dictionary], runs: int) -> void:
 			exp_total += int(prev["exp_gain"])
 		var lv_now := _player_level_after_exp(exp_total)
 		var cap_now := 20 + 3 + mp_per_level * (lv_now - 1) + mp_first_clear * stage_idx
-		print("  %-6s perlu ~%3d MP (Lv.%2d) | tersedia %3d MP (Lv.%d pada stage ini) | jurang %+d MP" % [
-			q_id, found, _level_for_cap(found), cap_now, lv_now, cap_now - found
+		var gap := cap_now - found
+		if gap < 0:
+			shortfalls += 1
+		print("  %-6s perlu ~%3d MP (Lv.%2d) | tersedia %3d MP (Lv.%d pada stage ini) | jurang %+d MP%s" % [
+			q_id, found, _level_for_cap(found), cap_now, lv_now, gap, "  [GAGAL]" if gap < 0 else ""
 		])
+	print("  Stage dengan jurang MP positif: %d" % shortfalls)
+	if shortfalls > 0:
+		print("  GAGAL  : progression mesti mampu membiayai setiap stage; naikkan MP_PER_LEVEL atau turunkan kos/deck.")
 	print("")
+	return shortfalls
 
 func _check_baseline(rows: Array[Dictionary], runs: int) -> bool:
 	# Bandingkan 24 win rate TIPIKAL dengan TIPIKAL_BASELINE (12 stage x biasa/boss)
