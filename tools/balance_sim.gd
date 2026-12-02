@@ -51,6 +51,8 @@ var faction_aware := true
 var quest_filter: Array[String] = []
 # --check: mod semakan baseline TIPIKAL (lihat TIPIKAL_BASELINE).
 var check_mode := false
+# --print-baseline: cetak blok TIPIKAL_BASELINE siap tampal daripada larian ini.
+var print_baseline := false
 var _check_failed := false
 # Deck SUBOPTIMUM: calon = isian tamak ATK/MP bebas faksi + satu deck berat
 # faksi per faksi; dipilih mengikut skor ATK + sinergi + EV kemahiran separa,
@@ -111,6 +113,8 @@ func _ready() -> void:
 				quest_filter.append(qid)
 		elif arg == "--check":
 			check_mode = true
+		elif arg == "--print-baseline":
+			print_baseline = true
 
 	templates = CardDatabase.build_templates()
 	var quests := QuestDatabase.get_quests()
@@ -191,6 +195,8 @@ func _ready() -> void:
 	_print_determinism_check(selected, runs)
 	if check_mode:
 		_check_failed = not _check_baseline(rows, runs)
+	if print_baseline:
+		_print_baseline_block(rows, runs)
 
 	var elapsed := Time.get_ticks_msec() - started
 	print("")
@@ -809,6 +815,30 @@ func _check_baseline(rows: Array[Dictionary], runs: int) -> bool:
 	var passed := failures == 0 and band_failures == 0 and skipped.is_empty()
 	print("  Keputusan baseline: %s" % ("LULUS" if passed else "GAGAL"))
 	return passed
+
+func _print_baseline_block(rows: Array[Dictionary], runs: int) -> void:
+	# Cetak blok sedia tampal daripada larian semasa supaya baseline tidak perlu
+	# disalin dengan tangan selepas penyelarasan DEF.
+	var values := {}
+	var order: Array[String] = []
+	for row in rows:
+		if str(row["profile"]) != "tipikal":
+			continue
+		var qid := str(row["quest"])
+		if not values.has(qid):
+			values[qid] = {}
+			order.append(qid)
+		values[qid][str(row["event"])] = float(row["win_rate"]) * 100.0
+	print("")
+	print("=== TIPIKAL_BASELINE SIAP TAMPAL (%d larian) ===" % runs)
+	if runs != RUNS_DEFAULT:
+		print("# AMARAN: gate dikalibrasi pada %d larian; nilai ini bukan baseline gate." % RUNS_DEFAULT)
+	print("const TIPIKAL_BASELINE := {")
+	for qid in order:
+		print("	\"%s\": {\"enemy\": %.1f, \"boss\": %.1f}," % [
+			qid, float(values[qid].get("enemy", 0.0)), float(values[qid].get("boss", 0.0))
+		])
+	print("}")
 
 func _print_determinism_check(quests: Array[Dictionary], runs: int) -> void:
 	# Ulang senario yang sama dua kali: kiraan kemenangan mesti sama.
