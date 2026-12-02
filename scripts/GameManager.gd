@@ -1,6 +1,6 @@
 extends Node
 
-signal state_changed
+signal state_changed(scope: int)
 signal level_up_triggered(new_level: int, bonus_mp: int)
 signal battle_finished(result: Dictionary)
 
@@ -8,10 +8,37 @@ const SAVE_PATH := "user://deity_wars_save_cyber_v3.json"
 const SAVE_BACKUP_PATH := "user://deity_wars_save_cyber_v3.json.bak"
 const SAVE_TEMP_PATH := "user://deity_wars_save_cyber_v3.json.tmp"
 const SAVE_ROLLBACK_PATH := "user://deity_wars_save_cyber_v3.json.rollback"
+const SAVE_VERSION := 1
+const GIFT_BOX_MAX := 200
+const GACHA_MAX_PULLS := 10
+
+# Ekonomi MP: had deck berasaskan MP, jadi MP mesti tumbuh seiring dengan kos
+# kad pada setiap bab. Level up memberi 6 MP bebas (sumber utama) dan clear
+# pertama setiap stage memberi bonus kecil 2 MP. Dikalibrasi dengan
+# tools/balance_sim.tscn: semua stage boleh dimenangi deck tipikal (minimum
+# 13.8%) tanpa menjadikan boss bab 1-3 remeh (~57-76%).
+const MP_PER_LEVEL := 6
+const MP_FIRST_CLEAR_BONUS := 2
+
+# Regenerasi sumber: +1 AP setiap 3 minit, +1 BP setiap 5 minit.
+const AP_REGEN_SECONDS := 180.0
+const BP_REGEN_SECONDS := 300.0
+
+# Skop muat semula UI (bitmask) supaya MainGame hanya membina semula bahagian yang berubah.
+const UI_HEADER := 1
+const UI_QUEST := 2
+const UI_ARENA := 4
+const UI_DECK := 8
+const UI_FUSION := 16
+const UI_GACHA := 32
+const UI_GIFT := 64
+const UI_ALL := 127
 
 var templates: Dictionary = {}
 var quests: Array[Dictionary] = []
 var rivals: Array[Dictionary] = []
+var music_muted: bool = false
+var sfx_muted: bool = false
 
 var player_level: int = 1
 var player_exp: int = 0
@@ -41,6 +68,9 @@ var relics_found: Dictionary = {}
 var gift_box: Array[Dictionary] = []
 var _gift_counter: int = 1
 var _loaded_from_backup: bool = false
+var ap_regen_anchor: int = 0
+var bp_regen_anchor: int = 0
+var _regen_check_elapsed: float = 0.0
 
 var inventory: Array[CardInstance] = []
 var archive_discovered: Dictionary = {}
@@ -53,6 +83,51 @@ func _ready() -> void:
 	rivals = RivalDatabase.get_rivals()
 	if not load_game():
 		reset_starter_data()
+	else:
+		_regen_tick(_now_unix())
+
+func _process(delta: float) -> void:
+	_regen_check_elapsed += delta
+	if _regen_check_elapsed < 1.0:
+		return
+	_regen_check_elapsed -= 1.0
+	if _regen_tick(_now_unix()):
+		save_game()
+		state_changed.emit(UI_HEADER | UI_QUEST | UI_ARENA)
+
+func _now_unix() -> int:
+	return int(Time.get_unix_time_from_system())
+
+func _regen_tick(now: int) -> bool:
+	var gained := false
+
+	if ap < max_ap:
+		if ap_regen_anchor <= 0 or ap_regen_anchor > now:
+			ap_regen_anchor = now
+		var ap_steps := int((now - ap_regen_anchor) / AP_REGEN_SECONDS)
+		if ap_steps > 0:
+			ap = mini(max_ap, ap + ap_steps)
+			ap_regen_anchor += int(ap_steps * AP_REGEN_SECONDS)
+			gained = true
+		if ap >= max_ap:
+			ap_regen_anchor = now
+	else:
+		ap_regen_anchor = now
+
+	if bp < max_bp:
+		if bp_regen_anchor <= 0 or bp_regen_anchor > now:
+			bp_regen_anchor = now
+		var bp_steps := int((now - bp_regen_anchor) / BP_REGEN_SECONDS)
+		if bp_steps > 0:
+			bp = mini(max_bp, bp + bp_steps)
+			bp_regen_anchor += int(bp_steps * BP_REGEN_SECONDS)
+			gained = true
+		if bp >= max_bp:
+			bp_regen_anchor = now
+	else:
+		bp_regen_anchor = now
+
+	return gained
 
 func get_card_template(card_id: String) -> CardData:
 	return templates.get(card_id, null)
@@ -65,7 +140,13 @@ func generate_uid() -> String:
 	return "card_%d" % _uid_counter
 
 func add_card(card_id: String, level: int = 1) -> CardInstance:
-	var inst := CardInstance.new(generate_uid(), card_id, level, 0, 1, false)
+	var template := get_card_template(card_id)
+	if not template:
+		push_error("add_card: card_id tidak dikenali: %s" % card_id)
+		return null
+	var inst := CardInstance.new(
+		generate_uid(), card_id, clampi(level, 1, template.max_level), 0, 1, false
+	)
 	inventory.append(inst)
 	_record_archive(inst)
 	return inst
@@ -83,6 +164,8 @@ func send_to_gift_box(item_type: String, value, source: String) -> void:
 		"value": value,
 		"source": source
 	})
+	while gift_box.size() > GIFT_BOX_MAX:
+		gift_box.pop_back()
 
 func claim_gift(gift_id: String) -> Dictionary:
 	for i in range(gift_box.size()):
@@ -91,7 +174,7 @@ func claim_gift(gift_id: String) -> Dictionary:
 			var msg := _apply_gift_reward(g)
 			gift_box.remove_at(i)
 			save_game()
-			state_changed.emit()
+			state_changed.emit(UI_HEADER | UI_DECK | UI_FUSION | UI_GACHA | UI_GIFT)
 			return {"ok": true, "msg": msg}
 	return {"ok": false, "msg": "Hadiah tidak dijumpai."}
 
@@ -103,7 +186,7 @@ func claim_all_gifts() -> Dictionary:
 		_apply_gift_reward(g)
 	gift_box.clear()
 	save_game()
-	state_changed.emit()
+	state_changed.emit(UI_HEADER | UI_DECK | UI_FUSION | UI_GACHA | UI_GIFT)
 	return {"ok": true, "msg": "Berjaya menuntut kesemua %d hadiah dari Gift Box!" % count}
 
 func _apply_gift_reward(g: Dictionary) -> String:
@@ -112,8 +195,9 @@ func _apply_gift_reward(g: Dictionary) -> String:
 	match gtype:
 		"CARD":
 			var c := add_card(str(val), 1)
-			var cname := c.get_template().card_name if c.get_template() else str(val)
-			return "Menerima Kad: [%s]" % cname
+			if not c:
+				return "Hadiah kad tidak sah diabaikan (%s)." % str(val)
+			return "Menerima Kad: [%s]" % c.get_template().card_name
 		"GIL":
 			var amt := int(val)
 			gil += amt
@@ -129,6 +213,8 @@ func _apply_gift_reward(g: Dictionary) -> String:
 	return "Hadiah dituntut."
 
 func perform_gacha(banner: String, count: int) -> Dictionary:
+	if count < 1 or count > GACHA_MAX_PULLS:
+		return {"ok": false, "msg": "Jumlah cabutan tidak sah (1-%d)." % GACHA_MAX_PULLS}
 	var pulled_ids: Array[String] = []
 	if banner == "NORMAL":
 		var cost_fp := 200 * count
@@ -144,7 +230,7 @@ func perform_gacha(banner: String, count: int) -> Dictionary:
 			return {"ok": false, "msg": "Rare Summon Ticket tidak cukup! Perlukan %d Tiket." % count}
 		rare_tickets -= count
 		for i in range(count):
-			var guar := (count >= 10 and i == count - 1)
+			var guar := (count >= 5 and i == count - 1)
 			var cid := GachaController.roll_rare_single(guar)
 			send_to_gift_box("CARD", cid, "Rare Ticket Summon")
 			pulled_ids.append(cid)
@@ -154,7 +240,7 @@ func perform_gacha(banner: String, count: int) -> Dictionary:
 			return {"ok": false, "msg": "Gil tidak cukup! Perlukan %d Gil." % cost_gil}
 		gil -= cost_gil
 		for i in range(count):
-			var guar := (count >= 10 and i == count - 1)
+			var guar := (count >= 5 and i == count - 1)
 			var cid := GachaController.roll_rare_single(guar)
 			send_to_gift_box("CARD", cid, "Legend Gil Summon")
 			pulled_ids.append(cid)
@@ -162,7 +248,7 @@ func perform_gacha(banner: String, count: int) -> Dictionary:
 		return {"ok": false, "msg": "Banner tidak sah."}
 
 	save_game()
-	state_changed.emit()
+	state_changed.emit(UI_HEADER | UI_GACHA | UI_GIFT)
 	return {
 		"ok": true,
 		"pulled_ids": pulled_ids,
@@ -179,8 +265,10 @@ func _grant_player_exp(exp_gained: int) -> Dictionary:
 		max_ap += 2
 		ap = max_ap
 		bp = max_bp
-		unallocated_mp += 3
-		mp_awarded += 3
+		ap_regen_anchor = _now_unix()
+		bp_regen_anchor = ap_regen_anchor
+		unallocated_mp += MP_PER_LEVEL
+		mp_awarded += MP_PER_LEVEL
 		leveled_up = true
 		send_to_gift_box("TICKET", 1, "Level Up Lv.%d Bonus" % player_level)
 	if leveled_up:
@@ -218,7 +306,7 @@ func allocate_mp(to_atk: bool, amount: int = 1) -> bool:
 	else:
 		def_mp += amount
 	save_game()
-	state_changed.emit()
+	state_changed.emit(UI_HEADER | UI_DECK)
 	return true
 
 func toggle_card_in_deck(uid: String, is_atk: bool) -> Dictionary:
@@ -236,8 +324,13 @@ func toggle_card_in_deck(uid: String, is_atk: bool) -> Dictionary:
 	if deck.has(uid):
 		deck.erase(uid)
 		save_game()
-		state_changed.emit()
+		state_changed.emit(UI_HEADER | UI_QUEST | UI_DECK | UI_FUSION)
 		return {"ok": true, "msg": "%s dikeluarkan dari %s." % [tpl.card_name, deck_name]}
+
+	var other_deck := def_deck if is_atk else atk_deck
+	if other_deck.has(uid):
+		var other_name := "DEF Deck" if is_atk else "ATK Deck"
+		return {"ok": false, "msg": "%s sudah berada dalam %s. Keluarkan dahulu untuk menggunakannya di %s." % [tpl.card_name, other_name, deck_name]}
 
 	if deck.size() >= 5:
 		return {"ok": false, "msg": "%s sudah penuh (maksimum 5 kad)." % deck_name}
@@ -248,7 +341,7 @@ func toggle_card_in_deck(uid: String, is_atk: bool) -> Dictionary:
 
 	deck.append(uid)
 	save_game()
-	state_changed.emit()
+	state_changed.emit(UI_HEADER | UI_QUEST | UI_DECK | UI_FUSION)
 	return {"ok": true, "msg": "%s dimasukkan ke %s!" % [tpl.card_name, deck_name]}
 
 func auto_build_best_deck(is_atk: bool) -> void:
@@ -278,19 +371,28 @@ func auto_build_best_deck(is_atk: bool) -> void:
 			used_cost += cost
 
 	save_game()
-	state_changed.emit()
+	state_changed.emit(UI_HEADER | UI_QUEST | UI_DECK | UI_FUSION)
 
 func _build_temp_cards(card_ids: Array, lv: int) -> Array[CardInstance]:
 	var out: Array[CardInstance] = []
-	for i in range(card_ids.size()):
-		out.append(CardInstance.new("foe_%d" % i, str(card_ids[i]), lv, 0, 1, false))
+	var idx := 0
+	for card_id in card_ids:
+		var template := get_card_template(str(card_id))
+		if not template:
+			push_error("Kad musuh tidak dikenali: %s" % str(card_id))
+			continue
+		var clamped_lv: int = clampi(lv, 1, template.max_level)
+		out.append(CardInstance.new("foe_%d" % idx, str(card_id), clamped_lv, 0, 1, false))
+		idx += 1
 	return out
 
 func refill_ap_bp() -> void:
 	ap = max_ap
 	bp = max_bp
+	ap_regen_anchor = _now_unix()
+	bp_regen_anchor = ap_regen_anchor
 	save_game()
-	state_changed.emit()
+	state_changed.emit(UI_HEADER | UI_QUEST | UI_ARENA)
 
 func is_quest_unlocked(quest_idx: int) -> bool:
 	if quest_idx < 0 or quest_idx >= quests.size():
@@ -323,7 +425,7 @@ func abandon_current_quest() -> Dictionary:
 	if not result.get("ok", false):
 		return result
 	save_game()
-	state_changed.emit()
+	state_changed.emit(UI_QUEST)
 	return result
 
 func select_quest(quest_idx: int, confirm_close: bool = false) -> Dictionary:
@@ -346,7 +448,7 @@ func select_quest(quest_idx: int, confirm_close: bool = false) -> Dictionary:
 
 	current_quest_index = quest_idx
 	save_game()
-	state_changed.emit()
+	state_changed.emit(UI_QUEST)
 	return {"ok": true, "msg": "Adventure ditukar."}
 
 func proceed_quest(quest_idx: int) -> Dictionary:
@@ -379,8 +481,13 @@ func proceed_quest(quest_idx: int) -> Dictionary:
 	var event_detail := "Mara ke hadapan dalam %s... (+%d FP)" % [q["title"], fp_gained]
 	var battle_res: Dictionary = {}
 
-	if new_prgs >= 100 and old_prgs < 100:
+	# Setiap kali progres mencecah 100% boss mesti dicetuskan — termasuk save
+	# yang sudah 100% tetapi belum clear (dahulu AP terbakar tanpa jalan untuk
+	# menamatkan stage). Selepas tewas progres diundur ke 85%, jadi ini tidak
+	# berulang tanpa had.
+	if new_prgs >= 100:
 		event_type = "BOSS_BATTLE"
+		var first_clear := not bool(quest_cleared.get(q_id, false))
 		var b_cards := _build_temp_cards(q.get("boss_card_ids", []), int(q.get("boss_card_level", 10)))
 		battle_res = BattleEngine.simulate_battle(
 			get_deck_cards(true),
@@ -396,6 +503,9 @@ func proceed_quest(quest_idx: int) -> Dictionary:
 			gil += bonus_gil
 			quest_cleared[q_id] = true
 			var reward_details: Array[String] = ["Bonus +%d Gil" % bonus_gil]
+			if first_clear:
+				unallocated_mp += MP_FIRST_CLEAR_BONUS
+				reward_details.append("+%d MP" % MP_FIRST_CLEAR_BONUS)
 			if randf() < reward_multiplier:
 				var pool: Array = q["drop_pool"]
 				var reward_id: String = pool[randi() % pool.size()]
@@ -460,7 +570,7 @@ func proceed_quest(quest_idx: int) -> Dictionary:
 
 	var lv_info := _grant_player_exp(exp_gained)
 	save_game()
-	state_changed.emit()
+	state_changed.emit(UI_HEADER | UI_QUEST | UI_ARENA | UI_DECK | UI_GACHA | UI_GIFT)
 
 	return {
 		"ok": true,
@@ -520,7 +630,7 @@ func fight_rival(rival_idx: int, player_attacks: bool) -> Dictionary:
 		summary = "KALAH DUEL vs %s." % r["name"]
 
 	save_game()
-	state_changed.emit()
+	state_changed.emit(UI_HEADER | UI_ARENA | UI_DECK | UI_GACHA | UI_GIFT)
 	battle_finished.emit(res)
 	return {"ok": true, "summary": summary, "battle_res": res}
 
@@ -554,7 +664,7 @@ func execute_enhance(base_uid: String, material_uids: Array[String]) -> Dictiona
 		inventory.erase(m)
 
 	save_game()
-	state_changed.emit()
+	state_changed.emit(UI_HEADER | UI_QUEST | UI_DECK | UI_FUSION | UI_GACHA | UI_GIFT)
 	return {
 		"ok": true,
 		"msg": "ENHANCE BERJAYA! %s naik ke Lv.%d/%d (+%d EXP)" % [
@@ -602,7 +712,7 @@ func execute_evolve(base_uid: String, partner_uid: String) -> Dictionary:
 		def_deck.append(evolved.uid)
 
 	save_game()
-	state_changed.emit()
+	state_changed.emit(UI_HEADER | UI_QUEST | UI_DECK | UI_FUSION | UI_GACHA | UI_GIFT)
 	return {
 		"ok": true,
 		"msg": "CARD EVOLVED! Terhasil %s (ATK %d / DEF %d)" % [
@@ -627,7 +737,23 @@ func toggle_lock(uid: String) -> void:
 	if c:
 		c.locked = not c.locked
 		save_game()
-		state_changed.emit()
+		state_changed.emit(UI_DECK | UI_FUSION)
+
+func set_music_muted(muted: bool) -> void:
+	if music_muted == muted:
+		return
+	music_muted = muted
+	if is_instance_valid(AudioManager):
+		AudioManager.apply_mute_settings()
+	save_game()
+
+func set_sfx_muted(muted: bool) -> void:
+	if sfx_muted == muted:
+		return
+	sfx_muted = muted
+	if is_instance_valid(AudioManager):
+		AudioManager.apply_mute_settings()
+	save_game()
 
 func reset_starter_data() -> void:
 	_loaded_from_backup = false
@@ -645,6 +771,10 @@ func reset_starter_data() -> void:
 	unallocated_mp = 3
 	battle_wins = 0
 	battle_losses = 0
+
+	var now := _now_unix()
+	ap_regen_anchor = now
+	bp_regen_anchor = now
 
 	atk_deck.clear()
 	def_deck.clear()
@@ -679,19 +809,22 @@ func reset_starter_data() -> void:
 	send_to_gift_box("GIL", 3000, "Starter Treasury Grant")
 
 	save_game()
-	state_changed.emit()
+	state_changed.emit(UI_ALL)
 
 func save_game() -> void:
 	var inv_arr := []
 	for c in inventory:
 		inv_arr.append(c.to_dict())
 	var payload := {
+		"save_version": SAVE_VERSION,
 		"player_level": player_level,
 		"player_exp": player_exp,
 		"ap": ap,
 		"max_ap": max_ap,
 		"bp": bp,
 		"max_bp": max_bp,
+		"ap_regen_anchor": ap_regen_anchor,
+		"bp_regen_anchor": bp_regen_anchor,
 		"gil": gil,
 		"friend_pts": friend_pts,
 		"rare_tickets": rare_tickets,
@@ -700,6 +833,8 @@ func save_game() -> void:
 		"unallocated_mp": unallocated_mp,
 		"battle_wins": battle_wins,
 		"battle_losses": battle_losses,
+		"music_muted": music_muted,
+		"sfx_muted": sfx_muted,
 		"atk_deck": atk_deck,
 		"def_deck": def_deck,
 		"current_quest_index": current_quest_index,
@@ -774,139 +909,339 @@ func save_game() -> void:
 			])
 	_loaded_from_backup = false
 
-func _is_valid_integer_value(value: Variant, minimum: int, maximum: int) -> bool:
-	if typeof(value) == TYPE_INT:
-		return value >= minimum and value <= maximum
-	if typeof(value) == TYPE_FLOAT:
-		return is_finite(value) and floor(value) == value and value >= minimum and value <= maximum
+func _sanitize_int(value: Variant, minimum: int, maximum: int, default_value: int) -> int:
+	var number := default_value
+	match typeof(value):
+		TYPE_INT:
+			number = int(value)
+		TYPE_FLOAT:
+			if is_finite(value):
+				number = int(floor(float(value)))
+		TYPE_STRING:
+			var text: String = value
+			if text.is_valid_int():
+				number = text.to_int()
+	return clampi(number, minimum, maximum)
+
+func _sanitize_int_field(data: Dictionary, key: String, minimum: int, maximum: int, default_value: int) -> bool:
+	var had_key := data.has(key)
+	var raw: Variant = data.get(key, default_value)
+	var cleaned := _sanitize_int(raw, minimum, maximum, default_value)
+	data[key] = cleaned
+	if not had_key:
+		return true
+	if typeof(raw) == TYPE_INT:
+		return int(raw) != cleaned
+	if typeof(raw) == TYPE_FLOAT:
+		return not is_finite(raw) or floor(raw) != raw or int(raw) != cleaned
+	return true
+
+func _sanitize_bool(value: Variant, default_value: bool = false) -> bool:
+	if typeof(value) == TYPE_BOOL:
+		return value
+	return default_value
+
+func _sanitize_bool_field(data: Dictionary, key: String, default_value: bool) -> bool:
+	var had_key := data.has(key)
+	var raw: Variant = data.get(key, default_value)
+	var cleaned := _sanitize_bool(raw, default_value)
+	data[key] = cleaned
+	if not had_key:
+		return true
+	return typeof(raw) != TYPE_BOOL or raw != cleaned
+
+func _sanitize_int_map(raw: Variant, allowed_keys: Dictionary, minimum: int, maximum: int) -> Dictionary:
+	var out: Dictionary = {}
+	if typeof(raw) != TYPE_DICTIONARY:
+		return out
+	var source: Dictionary = raw
+	for key in source:
+		var key_text := str(key)
+		if not allowed_keys.is_empty() and not allowed_keys.has(key_text):
+			continue
+		out[key_text] = _sanitize_int(source[key], minimum, maximum, 0)
+	return out
+
+func _sanitize_bool_map(raw: Variant, allowed_keys: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	if typeof(raw) != TYPE_DICTIONARY:
+		return out
+	var source: Dictionary = raw
+	for key in source:
+		var key_text := str(key)
+		if not allowed_keys.is_empty() and not allowed_keys.has(key_text):
+			continue
+		out[key_text] = _sanitize_bool(source[key])
+	return out
+
+func _sanitize_map_changed(before: Variant, after: Dictionary) -> bool:
+	return typeof(before) != TYPE_DICTIONARY or before != after
+
+func _sanitize_deck(deck_data: Variant, known_cards: Dictionary, mp_capacity: int) -> Array[String]:
+	var out: Array[String] = []
+	if typeof(deck_data) != TYPE_ARRAY:
+		return out
+	var total_cost := 0
+	for uid_value in deck_data:
+		if out.size() >= 5:
+			break
+		var uid := str(uid_value)
+		if uid.is_empty() or out.has(uid) or not known_cards.has(uid):
+			continue
+		var template: CardData = known_cards[uid]
+		if template.is_material:
+			continue
+		if total_cost + template.cost > mp_capacity:
+			continue
+		out.append(uid)
+		total_cost += template.cost
+	return out
+
+func _sanitize_deck_changed(before: Variant, after: Array[String]) -> bool:
+	if typeof(before) != TYPE_ARRAY:
+		return true
+	var before_array: Array = before
+	if before_array.size() != after.size():
+		return true
+	for i in range(after.size()):
+		if str(before_array[i]) != after[i]:
+			return true
 	return false
 
-func _is_valid_save_integer(data: Dictionary, key: String, minimum: int, maximum: int) -> bool:
-	if not data.has(key):
-		return true
-	return _is_valid_integer_value(data[key], minimum, maximum)
+func _sanitize_save_payload(data: Dictionary) -> Dictionary:
+	var warnings: Array[String] = []
+	var repaired := false
+	var source_version := int(data.get("save_version", 0))
 
-func _is_valid_saved_deck(deck_data: Variant, known_cards: Dictionary, mp_capacity: int) -> bool:
-	if typeof(deck_data) != TYPE_ARRAY:
-		return false
-	var deck: Array = deck_data
-	if deck.size() > 5:
-		return false
-	var seen: Dictionary = {}
-	var total_cost := 0
-	for uid in deck:
-		if typeof(uid) != TYPE_STRING or seen.has(uid) or not known_cards.has(uid):
-			return false
-		var card_uid: String = uid
-		var template: CardData = known_cards[card_uid]
-		if template.is_material:
-			return false
-		total_cost += template.cost
-		seen[card_uid] = true
-	return total_cost <= mp_capacity
-
-func _validate_save_payload(data: Dictionary) -> bool:
-	var required_fields := [
-		"player_level", "ap", "max_ap", "bp", "max_bp",
-		"atk_mp", "def_mp", "inventory", "atk_deck", "def_deck"
-	]
-	for key in required_fields:
-		if not data.has(key):
-			return false
-
-	var integer_ranges := {
-		"player_level": Vector2i(1, 1000000),
-		"player_exp": Vector2i(0, 2147483647),
-		"ap": Vector2i(0, 2147483647),
-		"max_ap": Vector2i(1, 2147483647),
-		"bp": Vector2i(0, 2147483647),
-		"max_bp": Vector2i(1, 2147483647),
-		"gil": Vector2i(0, 2147483647),
-		"friend_pts": Vector2i(0, 2147483647),
-		"rare_tickets": Vector2i(0, 2147483647),
-		"atk_mp": Vector2i(0, 2147483647),
-		"def_mp": Vector2i(0, 2147483647),
-		"unallocated_mp": Vector2i(0, 2147483647),
-		"battle_wins": Vector2i(0, 2147483647),
-		"battle_losses": Vector2i(0, 2147483647),
-		"current_quest_index": Vector2i(0, maxi(0, quests.size() - 1)),
-		"gift_counter": Vector2i(0, 2147483647),
-		"uid_counter": Vector2i(0, 2147483647)
+	var scalar_defaults := {
+		"player_level": Vector3i(1, 1000000, 1),
+		"player_exp": Vector3i(0, 2147483647, 0),
+		"ap": Vector3i(0, 2147483647, 20),
+		"max_ap": Vector3i(1, 2147483647, 20),
+		"bp": Vector3i(0, 2147483647, 5),
+		"max_bp": Vector3i(1, 2147483647, 5),
+		"gil": Vector3i(0, 2147483647, 15000),
+		"friend_pts": Vector3i(0, 2147483647, 1000),
+		"rare_tickets": Vector3i(0, 2147483647, 3),
+		"atk_mp": Vector3i(0, 2147483647, 20),
+		"def_mp": Vector3i(0, 2147483647, 20),
+		"unallocated_mp": Vector3i(0, 2147483647, 3),
+		"battle_wins": Vector3i(0, 2147483647, 0),
+		"battle_losses": Vector3i(0, 2147483647, 0),
+		"gift_counter": Vector3i(0, 2147483647, 1),
+		"uid_counter": Vector3i(0, 2147483647, 1000),
+		"ap_regen_anchor": Vector3i(0, 2147483647, 0),
+		"bp_regen_anchor": Vector3i(0, 2147483647, 0)
 	}
-	for key in integer_ranges:
-		var bounds: Vector2i = integer_ranges[key]
-		if not _is_valid_save_integer(data, str(key), bounds.x, bounds.y):
-			return false
+	for key in scalar_defaults:
+		var spec: Vector3i = scalar_defaults[key]
+		if _sanitize_int_field(data, str(key), spec.x, spec.y, spec.z):
+			repaired = true
 
-	if int(data.get("ap", 20)) > int(data.get("max_ap", 20)):
-		return false
-	if int(data.get("bp", 5)) > int(data.get("max_bp", 5)):
-		return false
+	if int(data["ap"]) > int(data["max_ap"]):
+		data["ap"] = int(data["max_ap"])
+		repaired = true
+	if int(data["bp"]) > int(data["max_bp"]):
+		data["bp"] = int(data["max_bp"])
+		repaired = true
 
-	var array_fields := ["inventory", "gift_box", "atk_deck", "def_deck"]
-	for key in array_fields:
-		if data.has(key) and typeof(data[key]) != TYPE_ARRAY:
-			return false
-	var dictionary_fields := [
-		"quest_progress", "quest_cleared", "quest_replay_counts", "relics_found",
-		"archive_discovered", "archive_max_lv"
-	]
-	for key in dictionary_fields:
-		if data.has(key) and typeof(data[key]) != TYPE_DICTIONARY:
-			return false
-	for quest_id in data.get("quest_progress", {}):
-		var progress: Variant = data["quest_progress"][quest_id]
-		if typeof(quest_id) != TYPE_STRING or not _is_valid_integer_value(progress, 0, 100):
-			return false
-	for quest_id in data.get("quest_cleared", {}):
-		if typeof(quest_id) != TYPE_STRING or typeof(data["quest_cleared"][quest_id]) != TYPE_BOOL:
-			return false
-	for quest_id in data.get("quest_replay_counts", {}):
-		var replay_count: Variant = data["quest_replay_counts"][quest_id]
-		if typeof(quest_id) != TYPE_STRING or not _is_valid_integer_value(replay_count, 0, 2147483647):
-			return false
+	if _sanitize_bool_field(data, "music_muted", false):
+		repaired = true
+	if _sanitize_bool_field(data, "sfx_muted", false):
+		repaired = true
+
+	var quest_keys: Dictionary = {}
+	for q in quests:
+		quest_keys[str(q["id"])] = true
+	var card_keys: Dictionary = {}
+	for card_id in templates:
+		card_keys[str(card_id)] = true
 
 	var known_cards: Dictionary = {}
-	for item in data.get("inventory", []):
-		if typeof(item) != TYPE_DICTIONARY:
-			return false
-		var uid_value: Variant = item.get("uid", "")
-		var card_id_value: Variant = item.get("card_id", "")
-		if typeof(uid_value) != TYPE_STRING or typeof(card_id_value) != TYPE_STRING:
-			return false
-		var uid: String = uid_value
-		var card_id: String = card_id_value
-		if uid.is_empty() or known_cards.has(uid):
-			return false
-		var template := get_card_template(card_id)
-		if not template:
-			return false
-		if not _is_valid_save_integer(item, "level", 1, template.max_level):
-			return false
-		if not _is_valid_save_integer(item, "exp", 0, 2147483647):
-			return false
-		if not _is_valid_save_integer(item, "skill_level", 1, 2147483647):
-			return false
-		if not _is_valid_save_integer(item, "bonus_atk", 0, 2147483647):
-			return false
-		if not _is_valid_save_integer(item, "bonus_def", 0, 2147483647):
-			return false
-		if item.has("locked") and typeof(item["locked"]) != TYPE_BOOL:
-			return false
-		known_cards[uid] = template
+	var inventory_out: Array = []
+	var inventory_raw: Variant = data.get("inventory", [])
+	if typeof(inventory_raw) != TYPE_ARRAY:
+		repaired = true
+		warnings.append("inventory bukan senarai; koleksi kad dikosongkan.")
+	else:
+		for item in inventory_raw:
+			if typeof(item) != TYPE_DICTIONARY:
+				repaired = true
+				continue
+			var item_dict: Dictionary = item
+			var uid := str(item_dict.get("uid", ""))
+			var card_id := str(item_dict.get("card_id", ""))
+			var template := get_card_template(card_id)
+			if uid.is_empty() or not template or known_cards.has(uid):
+				repaired = true
+				continue
+			var locked := _sanitize_bool(item_dict.get("locked", false))
+			if item_dict.has("locked") and typeof(item_dict["locked"]) != TYPE_BOOL:
+				repaired = true
+			inventory_out.append({
+				"uid": uid,
+				"card_id": card_id,
+				"level": _sanitize_int(item_dict.get("level", 1), 1, template.max_level, 1),
+				"exp": _sanitize_int(item_dict.get("exp", 0), 0, 2147483647, 0),
+				"skill_level": _sanitize_int(item_dict.get("skill_level", 1), 1, 2147483647, 1),
+				"locked": locked,
+				"bonus_atk": _sanitize_int(item_dict.get("bonus_atk", 0), 0, 2147483647, 0),
+				"bonus_def": _sanitize_int(item_dict.get("bonus_def", 0), 0, 2147483647, 0)
+			})
+			known_cards[uid] = template
+	data["inventory"] = inventory_out
 
-	if not _is_valid_saved_deck(
-			data.get("atk_deck", []), known_cards, int(data.get("atk_mp", 20))
-		):
-		return false
-	if not _is_valid_saved_deck(
-			data.get("def_deck", []), known_cards, int(data.get("def_mp", 20))
-		):
-		return false
-	for gift in data.get("gift_box", []):
-		if typeof(gift) != TYPE_DICTIONARY:
-			return false
-	return true
+	var gifts_out: Array = []
+	var gifts_raw: Variant = data.get("gift_box", [])
+	if typeof(gifts_raw) != TYPE_ARRAY:
+		repaired = true
+		warnings.append("gift_box bukan senarai; Gift Box dikosongkan.")
+	else:
+		var gift_index := 0
+		for gift in gifts_raw:
+			gift_index += 1
+			if typeof(gift) != TYPE_DICTIONARY:
+				repaired = true
+				continue
+			var gift_dict: Dictionary = gift
+			var gtype := str(gift_dict.get("type", ""))
+			var value: Variant = gift_dict.get("value", "")
+			var value_ok := false
+			match gtype:
+				"CARD":
+					value_ok = get_card_template(str(value)) != null
+				"GIL", "TICKET", "FRIEND_PTS":
+					value_ok = typeof(value) == TYPE_INT or typeof(value) == TYPE_FLOAT
+					if typeof(value) == TYPE_STRING and str(value).is_valid_int():
+						value_ok = true
+				_:
+					value_ok = false
+			if not value_ok:
+				repaired = true
+				continue
+			var gift_id := str(gift_dict.get("id", ""))
+			if gift_id.is_empty():
+				gift_id = "gift_recovered_%d" % gift_index
+				repaired = true
+			gifts_out.append({
+				"id": gift_id,
+				"type": gtype,
+				"value": str(value) if gtype == "CARD" else _sanitize_int(value, 0, 2147483647, 0),
+				"source": str(gift_dict.get("source", "System"))
+			})
+	if gifts_out.size() > GIFT_BOX_MAX:
+		gifts_out.resize(GIFT_BOX_MAX)
+		repaired = true
+		warnings.append("Gift Box melebihi %d hadiah; hadiah tertua digugurkan." % GIFT_BOX_MAX)
+	data["gift_box"] = gifts_out
+
+	var progress_before: Variant = data.get("quest_progress", {})
+	var cleared_before: Variant = data.get("quest_cleared", {})
+	var replay_before: Variant = data.get("quest_replay_counts", {})
+	var relics_before: Variant = data.get("relics_found", {})
+	var discovered_before: Variant = data.get("archive_discovered", {})
+	var maxed_before: Variant = data.get("archive_max_lv", {})
+
+	var progress := _sanitize_int_map(progress_before, quest_keys, 0, 100)
+	var cleared := _sanitize_bool_map(cleared_before, quest_keys)
+	var replay := _sanitize_int_map(replay_before, quest_keys, 0, 2147483647)
+	var relics := _sanitize_int_map(relics_before, {}, 0, 2147483647)
+	var discovered := _sanitize_bool_map(discovered_before, card_keys)
+	var maxed := _sanitize_bool_map(maxed_before, card_keys)
+	data["quest_progress"] = progress
+	data["quest_cleared"] = cleared
+	data["quest_replay_counts"] = replay
+	data["relics_found"] = relics
+	data["archive_discovered"] = discovered
+	data["archive_max_lv"] = maxed
+
+	if _sanitize_map_changed(progress_before, progress):
+		repaired = true
+	if _sanitize_map_changed(cleared_before, cleared):
+		repaired = true
+	if _sanitize_map_changed(replay_before, replay):
+		repaired = true
+	if _sanitize_map_changed(relics_before, relics):
+		repaired = true
+	if _sanitize_map_changed(discovered_before, discovered):
+		repaired = true
+	if _sanitize_map_changed(maxed_before, maxed):
+		repaired = true
+
+	for q in quests:
+		var q_id: String = str(q["id"])
+		var q_progress := int(progress.get(q_id, 0))
+		if bool(cleared.get(q_id, false)):
+			var bumped := maxi(1, int(replay.get(q_id, 0)))
+			if int(replay.get(q_id, 0)) != bumped:
+				replay[q_id] = bumped
+				repaired = true
+			if q_progress >= 100:
+				progress[q_id] = 0
+				repaired = true
+		elif q_progress >= 100:
+			progress[q_id] = 99
+			repaired = true
+
+	for card_id in maxed.keys():
+		if not bool(discovered.get(card_id, false)):
+			maxed.erase(card_id)
+			repaired = true
+
+	var atk_raw: Variant = data.get("atk_deck", [])
+	var def_raw: Variant = data.get("def_deck", [])
+	var atk_clean := _sanitize_deck(atk_raw, known_cards, int(data["atk_mp"]))
+	var def_clean := _sanitize_deck(def_raw, known_cards, int(data["def_mp"]))
+	var overlap_found := false
+	for uid in def_clean.duplicate():
+		if atk_clean.has(uid):
+			def_clean.erase(uid)
+			overlap_found = true
+	if overlap_found:
+		repaired = true
+		warnings.append("Kad yang sama dalam ATK dan DEF Deck dibuang dari DEF Deck.")
+	if _sanitize_deck_changed(atk_raw, atk_clean):
+		repaired = true
+	if _sanitize_deck_changed(def_raw, def_clean):
+		repaired = true
+	data["atk_deck"] = atk_clean
+	data["def_deck"] = def_clean
+
+	var quest_index := _sanitize_int(
+		data.get("current_quest_index", 0), 0, maxi(0, quests.size() - 1), 0
+	)
+	var unlocked_index := 0
+	for i in range(quests.size()):
+		if i > 0 and not bool(cleared.get(str(quests[i - 1]["id"]), false)):
+			break
+		unlocked_index = i
+	if quest_index > unlocked_index:
+		quest_index = unlocked_index
+		repaired = true
+	data["current_quest_index"] = quest_index
+
+	var highest_uid := 0
+	for uid in known_cards:
+		var suffix := str(uid).trim_prefix("card_")
+		if suffix.is_valid_int():
+			highest_uid = maxi(highest_uid, suffix.to_int())
+	if highest_uid > int(data["uid_counter"]):
+		data["uid_counter"] = highest_uid
+		repaired = true
+
+	var highest_gift := 0
+	for gift in gifts_out:
+		var gift_suffix := str(gift["id"]).trim_prefix("gift_")
+		if gift_suffix.is_valid_int():
+			highest_gift = maxi(highest_gift, gift_suffix.to_int())
+	if highest_gift > int(data["gift_counter"]):
+		data["gift_counter"] = highest_gift
+		repaired = true
+
+	if repaired:
+		warnings.append("Save dibaiki secara automatik.")
+	data["save_version"] = SAVE_VERSION
+	return {"ok": true, "repaired": repaired, "warnings": warnings, "version": source_version}
 
 func load_game() -> bool:
 	_loaded_from_backup = false
@@ -938,9 +1273,17 @@ func _load_game_from_path(path: String) -> bool:
 		push_error("Save tidak sah: data utama bukan Dictionary (%s)." % path)
 		return false
 	var parsed: Dictionary = parsed_value
-	if not _validate_save_payload(parsed):
-		push_error("Save tidak sah atau mengandungi state di luar julat yang dibenarkan: %s" % path)
+	var sanitized := _sanitize_save_payload(parsed)
+	if not sanitized.get("ok", false):
+		push_error("Save tidak dapat dipulihkan: %s" % path)
 		return false
+	for warning in sanitized.get("warnings", []):
+		push_warning("Save %s: %s" % [path, warning])
+	var source_version := int(sanitized.get("version", 0))
+	if source_version < SAVE_VERSION:
+		push_warning("Save %s dimigrasi daripada versi %d ke %d." % [path, source_version, SAVE_VERSION])
+	elif source_version > SAVE_VERSION:
+		push_warning("Save %s daripada versi lebih baharu (%d); dimuatkan dengan selamat." % [path, source_version, SAVE_VERSION])
 
 	player_level = int(parsed.get("player_level", 1))
 	player_exp = int(parsed.get("player_exp", 0))
@@ -948,6 +1291,8 @@ func _load_game_from_path(path: String) -> bool:
 	max_ap = int(parsed.get("max_ap", 20))
 	bp = int(parsed.get("bp", 5))
 	max_bp = int(parsed.get("max_bp", 5))
+	ap_regen_anchor = int(parsed.get("ap_regen_anchor", 0))
+	bp_regen_anchor = int(parsed.get("bp_regen_anchor", 0))
 	gil = int(parsed.get("gil", 15000))
 	friend_pts = int(parsed.get("friend_pts", 1000))
 	rare_tickets = int(parsed.get("rare_tickets", 3))
@@ -956,6 +1301,8 @@ func _load_game_from_path(path: String) -> bool:
 	unallocated_mp = int(parsed.get("unallocated_mp", 3))
 	battle_wins = int(parsed.get("battle_wins", 0))
 	battle_losses = int(parsed.get("battle_losses", 0))
+	music_muted = bool(parsed.get("music_muted", false))
+	sfx_muted = bool(parsed.get("sfx_muted", false))
 	current_quest_index = int(parsed.get("current_quest_index", 0))
 	quest_progress = parsed.get("quest_progress", {})
 	quest_cleared = parsed.get("quest_cleared", {})
@@ -985,6 +1332,9 @@ func _load_game_from_path(path: String) -> bool:
 			var inst := CardInstance.from_dict(item)
 			if get_card_template(inst.card_id) != null:
 				inventory.append(inst)
+
+	if is_instance_valid(AudioManager):
+		AudioManager.apply_mute_settings()
 
 	atk_deck.clear()
 	for uid in parsed.get("atk_deck", []):

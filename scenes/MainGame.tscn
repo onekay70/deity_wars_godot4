@@ -146,10 +146,15 @@ size_flags_horizontal = 3
 text = "ATK Deck: 0/20 MP | DEF Deck: 0/20 MP | MP Bebas: 3"
 autowrap_mode = 3
 
-[node name="BtnMuteAudio" type="Button" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row2" unique_id=1096295807]
+[node name="BtnMuteMusic" type="Button" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row2" unique_id=1096295807]
 unique_name_in_owner = true
 layout_mode = 2
-text = "🔊 BGM On"
+text = "🔊 Muzik On"
+
+[node name="BtnMuteSfx" type="Button" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row2" unique_id=1096295808]
+unique_name_in_owner = true
+layout_mode = 2
+text = "🔊 SFX On"
 
 [node name="BtnResetSave" type="Button" parent="Margin/RootVBox/TopStatusPanel/StatusVBox/Row2" unique_id=1873639625]
 unique_name_in_owner = true
@@ -274,9 +279,17 @@ autowrap_mode = 3
 custom_minimum_size = Vector2(0, 140)
 layout_mode = 2
 
-[node name="LblQuestLog" type="RichTextLabel" parent="Margin/RootVBox/Tabs/QUEST/QuestContent/LogPanel" unique_id=800466415]
+[node name="QuestLogScroll" type="ScrollContainer" parent="Margin/RootVBox/Tabs/QUEST/QuestContent/LogPanel"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="LblQuestLog" type="RichTextLabel" parent="Margin/RootVBox/Tabs/QUEST/QuestContent/LogPanel/QuestLogScroll" unique_id=800466415]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+fit_content = true
+scroll_active = false
 bbcode_enabled = true
 text = "Log pengembaraan..."
 

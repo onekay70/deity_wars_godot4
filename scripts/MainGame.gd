@@ -30,7 +30,8 @@ var fusion_sort_mode: int = 2
 @onready var lbl_fp_pill: Label = %LblFpPill
 @onready var lbl_tic_pill: Label = %LblTicPill
 @onready var lbl_mp_summary: Label = %LblMpSummary
-@onready var btn_mute_audio: Button = %BtnMuteAudio
+@onready var btn_mute_music: Button = %BtnMuteMusic
+@onready var btn_mute_sfx: Button = %BtnMuteSfx
 @onready var tabs: TabContainer = %Tabs
 
 @onready var opt_quest: OptionButton = %OptQuest
@@ -98,7 +99,7 @@ func _ready() -> void:
 	btn_refill_ap.visible = show_test_controls
 	%BtnResetSave.visible = show_test_controls
 
-	GameManager.state_changed.connect(_refresh_all)
+	GameManager.state_changed.connect(_on_state_changed)
 	GameManager.level_up_triggered.connect(_on_level_up_triggered)
 	GameManager.battle_finished.connect(_on_battle_finished)
 
@@ -113,11 +114,14 @@ func _ready() -> void:
 	tabs.tab_changed.connect(_on_tab_changed)
 	_apply_tab_atmosphere(tabs.current_tab)
 
-	if AudioManager.bgm_muted:
-		btn_mute_audio.text = "🔇 BGM Off"
-	btn_mute_audio.pressed.connect(func():
-		var muted := AudioManager.toggle_mute()
-		btn_mute_audio.text = "🔇 BGM Off" if muted else "🔊 BGM On"
+	_refresh_audio_buttons()
+	btn_mute_music.pressed.connect(func():
+		GameManager.set_music_muted(not GameManager.music_muted)
+		_refresh_audio_buttons()
+	)
+	btn_mute_sfx.pressed.connect(func():
+		GameManager.set_sfx_muted(not GameManager.sfx_muted)
+		_refresh_audio_buttons()
 	)
 
 	_setup_filter_dropdowns()
@@ -139,9 +143,6 @@ func _ready() -> void:
 
 	btn_add_atk_mp.pressed.connect(func(): AudioManager.play_click(); GameManager.allocate_mp(true, 1))
 	btn_add_def_mp.pressed.connect(func(): AudioManager.play_click(); GameManager.allocate_mp(false, 1))
-	%BtnAutoAtk.pressed.connect(func(): AudioManager.play_click(); GameManager.auto_build_best_deck(true))
-	%BtnAutoDef.pressed.connect(func(): AudioManager.play_click(); GameManager.auto_build_best_deck(false))
-
 	btn_mode_enhance.pressed.connect(func(): AudioManager.play_click(); _switch_fusion_mode(FusionMode.ENHANCE))
 	btn_mode_evolve.pressed.connect(func(): AudioManager.play_click(); _switch_fusion_mode(FusionMode.EVOLVE))
 	btn_execute_fusion.pressed.connect(_on_execute_fusion)
@@ -150,7 +151,7 @@ func _ready() -> void:
 		selected_base_uid = ""
 		selected_material_uids.clear()
 		lbl_fusion_status.text = "Pilihan dikosongkan."
-		_refresh_all()
+		_refresh_fusion_tab()
 	)
 
 	%BtnNormal1.pressed.connect(func(): _do_gacha("NORMAL", 1))
@@ -185,6 +186,7 @@ func _ready() -> void:
 	_reset_battle_stage()
 	_append_quest_log("Selamat datang ke Deadly Wars — Cyber Relics Edition!")
 	_switch_fusion_mode(FusionMode.ENHANCE)
+	_refresh_all()
 
 func _on_tab_changed(index: int) -> void:
 	AudioManager.play_click()
@@ -427,11 +429,37 @@ func _make_battle_empty_slot(txt: String) -> PanelContainer:
 	return p
 
 func _refresh_all() -> void:
+	_refresh_header()
+	_refresh_quest_tab()
+	_refresh_battle_tab()
+	_refresh_deck_tab()
+	_refresh_fusion_tab()
+	_refresh_gacha_tab()
+	_refresh_gift_and_archive_tab()
+
+func _on_state_changed(scope: int) -> void:
+	_refresh_header()
+	if (scope & GameManager.UI_QUEST) != 0:
+		_refresh_quest_tab()
+	if (scope & GameManager.UI_ARENA) != 0:
+		_refresh_battle_tab()
+	if (scope & GameManager.UI_DECK) != 0:
+		_refresh_deck_tab()
+	if (scope & GameManager.UI_FUSION) != 0:
+		_refresh_fusion_tab()
+	if (scope & GameManager.UI_GACHA) != 0:
+		_refresh_gacha_tab()
+	if (scope & GameManager.UI_GIFT) != 0:
+		_refresh_gift_and_archive_tab()
+
+func _refresh_header() -> void:
 	lbl_player_stat.text = "⚔ KNIGHT Lv.%d" % GameManager.player_level
 	bar_ap.max_value = GameManager.max_ap
 	bar_ap.value = GameManager.ap
 	lbl_ap.text = "AP %d/%d" % [GameManager.ap, GameManager.max_ap]
 	lbl_bp.text = "BP %d/%d" % [GameManager.bp, GameManager.max_bp]
+	lbl_ap.tooltip_text = "Pulih +1 AP setiap %d minit, termasuk semasa permainan ditutup." % int(GameManager.AP_REGEN_SECONDS / 60.0)
+	lbl_bp.tooltip_text = "Pulih +1 BP setiap %d minit, termasuk semasa permainan ditutup." % int(GameManager.BP_REGEN_SECONDS / 60.0)
 
 	var req_exp := GameManager.get_exp_to_next_player_level()
 	bar_exp.max_value = req_exp
@@ -454,13 +482,6 @@ func _refresh_all() -> void:
 	tabs.set_tab_title(3, "Card Lab")
 	tabs.set_tab_title(4, "Summon")
 	tabs.set_tab_title(5, "Hadiah (%d) & Arkib" % GameManager.gift_box.size())
-
-	_refresh_quest_tab()
-	_refresh_battle_tab()
-	_refresh_deck_tab()
-	_refresh_fusion_tab()
-	_refresh_gacha_tab()
-	_refresh_gift_and_archive_tab()
 
 func _refresh_quest_tab() -> void:
 	_refresh_quest_options()
@@ -605,11 +626,18 @@ func _on_proceed_pressed() -> void:
 	]
 	_append_quest_log(line)
 
+func _refresh_audio_buttons() -> void:
+	btn_mute_music.text = "🔇 Muzik Off" if GameManager.music_muted else "🔊 Muzik On"
+	btn_mute_sfx.text = "🔇 SFX Off" if GameManager.sfx_muted else "🔊 SFX On"
+
 func _append_quest_log(bbcode_line: String) -> void:
 	quest_log_lines.push_front(bbcode_line)
 	if quest_log_lines.size() > 16:
 		quest_log_lines.resize(16)
 	lbl_quest_log.text = "\n".join(quest_log_lines)
+	var scroll := lbl_quest_log.get_parent() as ScrollContainer
+	if scroll:
+		scroll.scroll_vertical = 0
 
 func _refresh_battle_tab() -> void:
 	lbl_battle_record.text = "REKOD ARENA: %d Menang / %d Kalah  |  Segi Tiga Elemen: Earth > Heaven > Hell > Earth (+15%%)" % [
@@ -638,7 +666,7 @@ func _refresh_battle_tab() -> void:
 
 		var lbl_sub := Label.new()
 		lbl_sub.text = "Faksi: %s (%d Kad)  |  Kos: %d BP  |  Hadiah: +%d Gil, +%d EXP%s" % [
-			_faction_name(r["faction"]), r["card_ids"].size(),
+			CardData.faction_name(r["faction"]), r["card_ids"].size(),
 			r["bp_cost"], r["reward_gil"], r["reward_exp"], tic_str
 		]
 		lbl_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -803,7 +831,7 @@ func _switch_fusion_mode(m: FusionMode) -> void:
 	selected_material_uids.clear()
 	btn_mode_enhance.disabled = (m == FusionMode.ENHANCE)
 	btn_mode_evolve.disabled = (m == FusionMode.EVOLVE)
-	_refresh_all()
+	_refresh_fusion_tab()
 
 func _refresh_fusion_tab() -> void:
 	if selected_base_uid != "":
@@ -831,7 +859,11 @@ func _refresh_fusion_tab() -> void:
 		fusion_stage_row.add_child(base_view)
 
 		var tpl := base.get_template()
-		if fusion_mode == FusionMode.ENHANCE:
+		if not tpl:
+			fusion_stage_row.add_child(_make_placeholder_pedestal("TEMPLAT KAD TIDAK DIJUMPAI"))
+			lbl_preview.text = "[color=red]Templat kad tidak dijumpai: %s[/color]" % base.card_id
+			btn_execute_fusion.disabled = true
+		elif fusion_mode == FusionMode.ENHANCE:
 			btn_execute_fusion.text = "✨ ENHANCE (%d Bahan)" % selected_material_uids.size()
 			var mats: Array[CardInstance] = []
 			for uid in selected_material_uids:
@@ -879,7 +911,7 @@ func _refresh_fusion_tab() -> void:
 					evo_view.custom_minimum_size = Vector2(205, 244)
 					fusion_stage_row.add_child(evo_view)
 					lbl_preview.text = "[b]PREVIEW EVOLVE:[/b]\nHasil: [color=cyan][%s] %s[/color]\nATK Baharu: [color=lime]%d[/color]  |  DEF Baharu: [color=lime]%d[/color]  |  COST: %d\nKos Gil: [color=gold]%d Gil[/color]" % [
-						_rarity_name(nt.rarity), nt.card_name, prev["result_atk"], prev["result_def"], nt.cost, prev["gil_cost"]
+						CardData.rarity_name(nt.rarity), nt.card_name, prev["result_atk"], prev["result_def"], nt.cost, prev["gil_cost"]
 					]
 					btn_execute_fusion.disabled = false
 
@@ -896,6 +928,8 @@ func _refresh_fusion_tab() -> void:
 
 	for card in filtered:
 		var tpl := card.get_template()
+		if not tpl:
+			continue
 		var is_base := (card.uid == selected_base_uid)
 		var is_mat := selected_material_uids.has(card.uid)
 		var in_deck := GameManager.is_in_any_deck(card.uid)
@@ -925,7 +959,7 @@ func _refresh_fusion_tab() -> void:
 		cw.primary_clicked.connect(func(uid: String):
 			selected_base_uid = uid
 			selected_material_uids.erase(uid)
-			_refresh_all()
+			_refresh_fusion_tab()
 		)
 		cw.secondary_clicked.connect(func(uid: String):
 			if selected_material_uids.has(uid):
@@ -934,7 +968,7 @@ func _refresh_fusion_tab() -> void:
 				if fusion_mode == FusionMode.EVOLVE:
 					selected_material_uids.clear()
 				selected_material_uids.append(uid)
-			_refresh_all()
+			_refresh_fusion_tab()
 		)
 		cw.lock_clicked.connect(func(uid: String): GameManager.toggle_lock(uid))
 		fusion_card_grid.add_child(cw)
@@ -976,7 +1010,7 @@ func _on_execute_fusion() -> void:
 		if res.get("ok", false):
 			selected_base_uid = res.get("evolved_uid", "")
 			selected_material_uids.clear()
-	_refresh_all()
+	_refresh_fusion_tab()
 
 func _refresh_gacha_tab() -> void:
 	lbl_summon_currency.text = "BAKI SUMMON:  Friendship Points: %d FP   |   Rare Summon Tickets: %d Tiket   |   Gil: %d" % [
@@ -1027,7 +1061,7 @@ func _refresh_gift_and_archive_tab() -> void:
 			var val = g.get("value", "")
 			if gtype == "CARD":
 				var tpl := GameManager.get_card_template(str(val))
-				desc = "Kad: [%s] %s" % [_rarity_name(tpl.rarity), tpl.card_name] if tpl else str(val)
+				desc = "Kad: [%s] %s" % [CardData.rarity_name(tpl.rarity), tpl.card_name] if tpl else str(val)
 			elif gtype == "GIL":
 				desc = "+%d Gil" % int(val)
 			elif gtype == "TICKET":
@@ -1099,26 +1133,7 @@ func _refresh_archive_grid() -> void:
 			var lbl := Label.new()
 			lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			lbl.text = "[%s] ???\n(%s)\nBelum Ditemui" % [_rarity_name(tpl.rarity), _faction_name(tpl.faction)]
+			lbl.text = "[%s] ???\n(%s)\nBelum Ditemui" % [CardData.rarity_name(tpl.rarity), CardData.faction_name(tpl.faction)]
 			lbl.modulate = Color(0.45, 0.50, 0.58)
 			mystery.add_child(lbl)
 			archive_card_grid.add_child(mystery)
-
-func _faction_name(f: CardData.Faction) -> String:
-	match f:
-		CardData.Faction.EARTH: return "Earth"
-		CardData.Faction.HEAVEN: return "Heaven"
-		CardData.Faction.HELL: return "Hell"
-		CardData.Faction.MATERIAL: return "Material"
-	return "Unknown"
-
-func _rarity_name(r: CardData.Rarity) -> String:
-	match r:
-		CardData.Rarity.N: return "N"
-		CardData.Rarity.R: return "R"
-		CardData.Rarity.R_PLUS: return "R+"
-		CardData.Rarity.RR: return "RR"
-		CardData.Rarity.SR: return "SR"
-		CardData.Rarity.SSR: return "SSR"
-		CardData.Rarity.LR: return "LR"
-	return "N"
