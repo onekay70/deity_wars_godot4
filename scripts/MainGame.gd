@@ -143,6 +143,17 @@ func _ready() -> void:
 
 	btn_add_atk_mp.pressed.connect(func(): AudioManager.play_click(); GameManager.allocate_mp(true, 1))
 	btn_add_def_mp.pressed.connect(func(): AudioManager.play_click(); GameManager.allocate_mp(false, 1))
+	%BtnAutoAtk.pressed.connect(func():
+		AudioManager.play_click()
+		var res := GameManager.auto_build_best_deck(true)
+		lbl_deck_status.text = res.get("msg", "")
+	)
+	%BtnAutoDef.pressed.connect(func():
+		AudioManager.play_click()
+		var res := GameManager.auto_build_best_deck(false)
+		lbl_deck_status.text = res.get("msg", "")
+	)
+
 	btn_mode_enhance.pressed.connect(func(): AudioManager.play_click(); _switch_fusion_mode(FusionMode.ENHANCE))
 	btn_mode_evolve.pressed.connect(func(): AudioManager.play_click(); _switch_fusion_mode(FusionMode.EVOLVE))
 	btn_execute_fusion.pressed.connect(_on_execute_fusion)

@@ -344,34 +344,261 @@ func toggle_card_in_deck(uid: String, is_atk: bool) -> Dictionary:
 	state_changed.emit(UI_HEADER | UI_QUEST | UI_DECK | UI_FUSION)
 	return {"ok": true, "msg": "%s dimasukkan ke %s!" % [tpl.card_name, deck_name]}
 
-func auto_build_best_deck(is_atk: bool) -> void:
+func auto_build_best_deck(is_atk: bool) -> Dictionary:
 	var deck := atk_deck if is_atk else def_deck
 	var cap := atk_mp if is_atk else def_mp
+	var deck_name := "ATK Deck" if is_atk else "DEF Deck"
+	var other_name := "DEF Deck" if is_atk else "ATK Deck"
 	deck.clear()
 
+	var other_deck := def_deck if is_atk else atk_deck
 	var candidates: Array[CardInstance] = []
+	var blocked_count := 0
 	for c in inventory:
 		var t := c.get_template()
-		if t and not t.is_material:
+		if not t or t.is_material:
+			continue
+		if other_deck.has(c.uid):
+			blocked_count += 1
+		else:
 			candidates.append(c)
 
-	candidates.sort_custom(func(a: CardInstance, b: CardInstance) -> bool:
-		var sa := a.get_current_atk() if is_atk else a.get_current_def()
-		var sb := b.get_current_atk() if is_atk else b.get_current_def()
-		return sa > sb
-	)
+	if not candidates.is_empty() and cap > 0:
+		candidates.sort_custom(func(a: CardInstance, b: CardInstance) -> bool:
+			var pa := _auto_deck_power(a, is_atk)
+			var pb := _auto_deck_power(b, is_atk)
+			if pa != pb:
+				return pa > pb
+			var ca: int = a.get_template().cost
+			var cb: int = b.get_template().cost
+			if ca != cb:
+				return ca < cb
+			return a.uid < b.uid
+		)
 
-	var used_cost := 0
-	for c in candidates:
-		if deck.size() >= 5:
-			break
-		var cost := c.get_template().cost
-		if used_cost + cost <= cap:
+		# Berbilang titik mula: tamak kuasa + satu deck fokus setiap faksi,
+		# kemudian diperbaiki dengan carian setempat (tambah / tukar ganti).
+		var seeds: Array = [
+			_auto_deck_greedy(candidates, cap, is_atk, -1),
+			_auto_deck_greedy(candidates, cap, is_atk, CardData.Faction.EARTH),
+			_auto_deck_greedy(candidates, cap, is_atk, CardData.Faction.HEAVEN),
+			_auto_deck_greedy(candidates, cap, is_atk, CardData.Faction.HELL)
+		]
+		var best: Array = []
+		var best_score := -1.0
+		for seed in seeds:
+			var improved := _auto_deck_improve(seed, candidates, cap, is_atk)
+			var score := _auto_deck_score(improved, is_atk)
+			if score > best_score + 0.001:
+				best_score = score
+				best = improved
+		for c in best:
 			deck.append(c.uid)
-			used_cost += cost
+
+	var used_cost := get_deck_total_cost(is_atk)
+	var msg := ""
+	if deck.is_empty():
+		if blocked_count > 0 and candidates.is_empty():
+			msg = "Auto Deck kosong: %d kad sedang digunakan dalam %s. Keluarkan kad itu dahulu atau tambah MP." % [blocked_count, other_name]
+		elif blocked_count > 0:
+			msg = "Auto Deck kosong: tiada kad yang muat dalam %d MP; %d kad juga sedang digunakan dalam %s." % [cap, blocked_count, other_name]
+		else:
+			msg = "Auto Deck kosong: tiada kad yang muat dalam %d MP." % cap
+	elif blocked_count > 0:
+		msg = "Auto Deck %s: %d kad dipilih (%d/%d MP). %d kad dikecualikan kerana sudah berada dalam %s." % [
+			deck_name, deck.size(), used_cost, cap, blocked_count, other_name
+		]
+	else:
+		msg = "Auto Deck %s: %d kad dipilih (%d/%d MP)." % [deck_name, deck.size(), used_cost, cap]
 
 	save_game()
 	state_changed.emit(UI_HEADER | UI_QUEST | UI_DECK | UI_FUSION)
+	return {
+		"ok": not deck.is_empty(),
+		"msg": msg,
+		"count": deck.size(),
+		"blocked": blocked_count,
+		"cost": used_cost
+	}
+
+func _auto_deck_power(card: CardInstance, is_atk: bool) -> int:
+	return card.get_current_atk() if is_atk else card.get_current_def()
+
+func _auto_deck_cost(cards: Array) -> int:
+	var total := 0
+	for c in cards:
+		var t: CardData = c.get_template()
+		if t:
+			total += t.cost
+	return total
+
+func _auto_deck_greedy(candidates: Array, cap: int, is_atk: bool, only_faction: int) -> Array:
+	var out: Array = []
+	var used := 0
+	for c in candidates:
+		if out.size() >= 5:
+			break
+		var t: CardData = c.get_template()
+		if only_faction != -1 and int(t.faction) != only_faction:
+			continue
+		if used + t.cost <= cap:
+			out.append(c)
+			used += t.cost
+	return out
+
+func _auto_deck_improve(start: Array, candidates: Array, cap: int, is_atk: bool) -> Array:
+	var current := start.duplicate()
+	var current_score := _auto_deck_score(current, is_atk)
+	var current_cost := _auto_deck_cost(current)
+	var guard := 0
+	while guard < 64:
+		guard += 1
+		var best_score := current_score
+		var add_card = null
+		var swap_out = null
+		var swap_in = null
+		var pair_out = null
+		var pair_a = null
+		var pair_b = null
+		if current.size() < 5:
+			for c in candidates:
+				if current.has(c):
+					continue
+				var cost: int = c.get_template().cost
+				if current_cost + cost > cap:
+					continue
+				var trial := current.duplicate()
+				trial.append(c)
+				var score := _auto_deck_score(trial, is_atk)
+				if score > best_score + 0.001:
+					best_score = score
+					add_card = c
+		for out_card in current:
+			var cost_out: int = out_card.get_template().cost
+			var without := current.duplicate()
+			without.erase(out_card)
+			for c in candidates:
+				if current.has(c):
+					continue
+				if current_cost - cost_out + c.get_template().cost > cap:
+					continue
+				var trial := without.duplicate()
+				trial.append(c)
+				var score := _auto_deck_score(trial, is_atk)
+				if score > best_score + 0.001:
+					best_score = score
+					swap_out = out_card
+					swap_in = c
+					add_card = null
+		# Tukar ganti 1->2: kad mahal ditanggalkan untuk dua kad lebih murah
+		# (perlu untuk deck 3 kad yang optimum sebenarnya 4 kad).
+		if add_card == null and swap_in == null and current.size() <= 4:
+			for out_card in current:
+				var cost_out: int = out_card.get_template().cost
+				var without := current.duplicate()
+				without.erase(out_card)
+				var budget := cap - (current_cost - cost_out)
+				var pool: Array = []
+				for c in candidates:
+					if not current.has(c) and c.get_template().cost <= budget:
+						pool.append(c)
+						if pool.size() >= 24:
+							break
+				for i in range(pool.size()):
+					var a = pool[i]
+					var cost_a: int = a.get_template().cost
+					for j in range(i + 1, pool.size()):
+						var b = pool[j]
+						if cost_a + b.get_template().cost > budget:
+							continue
+						var trial := without.duplicate()
+						trial.append(a)
+						trial.append(b)
+						var score := _auto_deck_score(trial, is_atk)
+						if score > best_score + 0.001:
+							best_score = score
+							pair_out = out_card
+							pair_a = a
+							pair_b = b
+		if add_card == null and swap_in == null and pair_a == null:
+			break
+		if pair_a != null:
+			current.erase(pair_out)
+			current_cost -= pair_out.get_template().cost
+			current.append(pair_a)
+			current_cost += pair_a.get_template().cost
+			current.append(pair_b)
+			current_cost += pair_b.get_template().cost
+		elif add_card != null:
+			current.append(add_card)
+			current_cost += add_card.get_template().cost
+		else:
+			current.erase(swap_out)
+			current_cost -= swap_out.get_template().cost
+			current.append(swap_in)
+			current_cost += swap_in.get_template().cost
+		current_score = best_score
+	return current
+
+# Anggaran kuasa berkesan deck: kuasa asas + resonansi faksi (10% pada 3 kad,
+# 20% pada 5 kad, sama seperti BattleEngine) + nilai jangkaan skill yang
+# benar-benar aktif dalam mod ATK/DEF terhadap faksi dominan.
+func _auto_deck_score(cards: Array, is_atk: bool) -> float:
+	var base_power := 0
+	for c in cards:
+		base_power += _auto_deck_power(c, is_atk)
+	if base_power <= 0:
+		return 0.0
+
+	var counts := {
+		CardData.Faction.EARTH: 0,
+		CardData.Faction.HEAVEN: 0,
+		CardData.Faction.HELL: 0
+	}
+	for c in cards:
+		var t: CardData = c.get_template()
+		if t and counts.has(t.faction):
+			counts[t.faction] += 1
+
+	var dominant: int = CardData.Faction.EARTH
+	var dominant_count := -1
+	for faction in [CardData.Faction.EARTH, CardData.Faction.HEAVEN, CardData.Faction.HELL]:
+		if int(counts[faction]) > dominant_count:
+			dominant_count = int(counts[faction])
+			dominant = int(faction)
+
+	var synergy := 0.0
+	if dominant_count >= 5:
+		synergy = float(base_power) * 0.20
+	elif dominant_count >= 3:
+		synergy = float(base_power) * 0.10
+
+	var skill_value := 0.0
+	for c in cards:
+		var t: CardData = c.get_template()
+		if not t or t.skill_name == "":
+			continue
+		var power: float = c.get_effective_skill_power()
+		var gain := 0.0
+		match t.skill_type:
+			CardData.SkillType.BOOST_FACTION_ATK:
+				if is_atk and int(t.faction) == dominant:
+					gain = float(base_power) * power
+			CardData.SkillType.BOOST_FACTION_DEF:
+				if not is_atk and int(t.faction) == dominant:
+					gain = float(base_power) * power
+			CardData.SkillType.BOOST_ALL_ATK:
+				if is_atk:
+					gain = float(base_power) * power
+			CardData.SkillType.DIRECT_STRIKE:
+				if is_atk:
+					gain = float(_auto_deck_power(c, is_atk)) * power
+			CardData.SkillType.DEBUFF_FOE_DEF:
+				if is_atk:
+					gain = float(base_power) * power
+		skill_value += gain * t.skill_proc_rate
+
+	return float(base_power) + synergy + skill_value
 
 func _build_temp_cards(card_ids: Array, lv: int) -> Array[CardInstance]:
 	var out: Array[CardInstance] = []
