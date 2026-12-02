@@ -8,6 +8,32 @@
 #   GODOT=/path/to/godot tools/run_balance.sh --check
 set -euo pipefail
 
+usage() {
+	cat <<'EOF'
+Guna: tools/run_balance.sh [argumen balance_sim]
+
+Jalankan harness imbangan Quest dengan direktori user:// yang terasing, jadi
+save pemain sebenar tidak pernah disentuh. Tanpa argumen, larian menggunakan
+--check (gerbang penuh pada 1000 larian).
+
+Contoh:
+  tools/run_balance.sh                      # --check, 1000 larian
+  tools/run_balance.sh --runs=200 --quests=q_1_1
+  tools/run_balance.sh --check --print-baseline
+  GODOT=/laluan/ke/godot tools/run_balance.sh
+
+Pemboleh ubah:
+  GODOT   Laluan binari Godot (lalai: godot dari PATH).
+EOF
+}
+
+case "${1:-}" in
+	-h|--help)
+		usage
+		exit 0
+		;;
+esac
+
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 godot_bin="${GODOT:-godot}"
 
@@ -18,7 +44,10 @@ fi
 
 iso_dir="$repo_root/.godot/agent/run_balance_home"
 rm -rf "$iso_dir"
-mkdir -p "$iso_dir/data" "$iso_dir/config" "$iso_dir/cache" "$iso_dir/appdata"
+if ! mkdir -p "$iso_dir/data" "$iso_dir/config" "$iso_dir/cache" "$iso_dir/appdata" 2>/dev/null || [ ! -w "$iso_dir" ]; then
+	echo "Tidak dapat menulis ke $iso_dir - semak kebenaran direktori projek." >&2
+	exit 1
+fi
 cleanup() { rm -rf "$iso_dir"; }
 trap cleanup EXIT INT TERM
 
